@@ -508,6 +508,9 @@
   ul.list.grid .title{padding-right:20px}
   ul.list.grid .actions{width:100%;justify-content:flex-start;margin-top:auto;gap:4px}
   ul.list.grid .body{flex:1 1 auto}
+  /* 2列・3列のカードは折り返さない。折り返すと中身の幅が「いちばん長い1行」に合わせて伸び、カードからはみ出す */
+  ul.list.grid li.item{flex-wrap:nowrap}
+  ul.list.grid li.item > *{min-width:0;max-width:100%}
   ul.list.cols-3 .actions .bl{display:none}
   ul.list.cols-3 .actions .bi,ul.list.cols-3 .actions .bi.lo{display:inline;margin:0}
   ul.list.cols-3 .actions .btn{padding:4px 7px;font-size:13px}
@@ -692,6 +695,18 @@
   .mng-list li small{color:var(--muted)}
   .qr-area{text-align:center;margin-top:10px;font-size:12px;color:var(--muted)}
   #legacyBox .formfoot{margin:6px 0}
+
+  /* ---- カードに収まらない文は切る（全文は記録の画面で） ---- */
+  .wrap{overflow-x:clip}                                   /* 万一のはみ出しでも、ページが横に広がらないように */
+  li.item .body{min-width:0;max-width:100%}
+  li.item .title{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  li.item .memo{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+  ul.list.grid li.item .memo{-webkit-line-clamp:2}
+  li.item .jlast{cursor:pointer}
+  li.item .jlast:hover,li.item .memo:hover{color:var(--accent)}
+  li.item .meta{min-width:0}
+  li.item .meta > *{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .note-text,.kv{overflow-wrap:anywhere}
 
   /* ---- 検索欄の右端の ×（入力したときだけ出る） ---- */
   .clr-wrap{position:relative;display:flex;min-width:0}
@@ -2960,6 +2975,8 @@ function makeItemEl(it){
 
   if(it.memo){
     var m=document.createElement('div'); m.className='memo'; m.textContent=it.memo;
+    m.title='押すと全文を表示';
+    m.addEventListener('click', function(){ openSheet(it.id); });
     body.appendChild(m);
   }
 
@@ -2987,6 +3004,8 @@ function makeItemEl(it){
     if(last && last.text){
       var ll=document.createElement('div'); ll.className='jlast';
       ll.textContent=(last.kind==='research'?'🔎 ':'💭 ')+last.text.replace(/\s+/g,' ');
+      ll.title='押すと全文を表示';
+      ll.addEventListener('click', function(){ openSheet(it.id, {note:last.id}); });
       body.appendChild(ll);
     }
   }
@@ -4799,6 +4818,7 @@ function shelfSection(it){
 function renderShelfBar(){
   var book=ui.domain==='book';
   $('shelfBar').hidden=!book;
+  $('ownBar').hidden=!book;                 // 映像作品に切り替えたら隠す（下の return より前で）
   document.body.classList.toggle('has-fab', book);
   $('fabs').hidden=!book;
   var cc=items.filter(function(b){ return b.own==='wish' && b.inCart; }).length;
