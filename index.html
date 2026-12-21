@@ -575,9 +575,23 @@
   .seg.wide button{flex:1;padding:8px 6px;font-size:13px}
 
   /* 書籍のタブは8つあるので、狭い画面では4列 */
-  nav.tabs.book8{grid-template-columns:repeat(8,minmax(0,1fr))}
-  @media(max-width:860px){ nav.tabs.book8{grid-template-columns:repeat(4,minmax(0,1fr))} }
-  @media(max-width:480px){ nav.tabs.book8 .tab > span:first-child{display:none} nav.tabs.book8 .tab{padding:7px 3px;gap:4px;font-size:12px} }
+  /* 書籍：持っているか（蔵書・検討中）の帯。一覧のすぐ上に、ほどよく目立たせる */
+  .ownbar{background:linear-gradient(180deg,#f2f8f4,#fbfdfb);border:1px solid #cfe3d8;border-left:4px solid #2b6150;
+          border-radius:14px;padding:7px;margin:0 0 12px;box-shadow:var(--shadow)}
+  .own-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .own-seg button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d6e6dd;background:#fff;
+                  border-radius:11px;padding:9px 6px;font-size:14px;font-weight:700;color:#3f5a4f;cursor:pointer;font-family:inherit;
+                  white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+  .own-seg button:hover{border-color:#2b6150}
+  .own-seg button .count{font-size:11px;background:#e7f1ec;color:#2b6150;border-radius:999px;padding:0 7px;min-width:20px;text-align:center}
+  .own-seg button.on{background:#2b6150;border-color:#2b6150;color:#fff;box-shadow:0 3px 10px rgba(43,97,80,.28)}
+  .own-seg button.on .count{background:rgba(255,255,255,.22);color:#fff}
+  .own-seg button[data-own=wish].on{background:#c46f1f;border-color:#c46f1f;box-shadow:0 3px 10px rgba(196,111,31,.28)}
+  .own-seg button[data-own=all].on{background:var(--accent);border-color:var(--accent);box-shadow:0 3px 10px rgba(59,98,216,.25)}
+  @media(max-width:480px){ .own-seg button{font-size:13px;gap:4px;padding:9px 3px} .own-seg .oi{display:none} }
+  .own-sub{margin-top:8px;padding-top:8px;border-top:1px dashed #cfe3d8}
+  .own-sub .locchips{border-bottom:none;margin-bottom:4px}
+  .own-sub .seg button.on{background:#2b6150}
 
   /* カード：蔵書の情報 */
   .badge.own{border-color:#bcd9cc;background:#eef7f2;color:#1e5a44}
@@ -1019,11 +1033,7 @@
 <nav class="tabs" id="tabs"></nav>
 
 <div class="shelfbar" id="shelfBar" hidden>
-  <div class="locchips" id="locChips"></div>
   <div class="shelf-row">
-    <div class="seg" id="readSeg" role="group" aria-label="読書の状態">
-      <button type="button" data-r="all" class="on">すべて</button><button type="button" data-r="unread">未読</button><button type="button" data-r="reading">読書中</button><button type="button" data-r="done">読了</button>
-    </div>
     <select id="genreFilter" title="ジャンルで絞り込み"></select>
     <button type="button" class="chipbtn" id="kuBtn" title="Kindle Unlimited で読めると記録した本だけ">KU</button>
     <span class="grow"></span>
@@ -1046,6 +1056,21 @@
     <button type="button" data-cols="1" title="1列で表示" aria-label="1列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="2" y="2.5" width="14" height="3.6" rx="1.2"/><rect x="2" y="7.2" width="14" height="3.6" rx="1.2"/><rect x="2" y="11.9" width="14" height="3.6" rx="1.2"/></svg></button>
     <button type="button" data-cols="2" title="2列で表示" aria-label="2列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="2" y="2" width="6.3" height="6.3" rx="1.3"/><rect x="9.7" y="2" width="6.3" height="6.3" rx="1.3"/><rect x="2" y="9.7" width="6.3" height="6.3" rx="1.3"/><rect x="9.7" y="9.7" width="6.3" height="6.3" rx="1.3"/></svg></button>
     <button type="button" data-cols="3" title="3列で表示" aria-label="3列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="1.5" y="2" width="4.2" height="6.3" rx="1"/><rect x="6.9" y="2" width="4.2" height="6.3" rx="1"/><rect x="12.3" y="2" width="4.2" height="6.3" rx="1"/><rect x="1.5" y="9.7" width="4.2" height="6.3" rx="1"/><rect x="6.9" y="9.7" width="4.2" height="6.3" rx="1"/><rect x="12.3" y="9.7" width="4.2" height="6.3" rx="1"/></svg></button>
+  </div>
+</div>
+
+<!-- 書籍：持っているか（蔵書・検討中）。読み状態のタブとは別の大事な分け方なので、一覧のすぐ上に置く -->
+<div class="ownbar" id="ownBar" hidden>
+  <div class="own-seg" id="ownSeg" role="tablist" aria-label="持っているか">
+    <button type="button" data-own="all" role="tab"><span class="oi">📖</span>すべての本<span class="count" id="cntOwnAll">0</span></button>
+    <button type="button" data-own="owned" role="tab"><span class="oi">📚</span>蔵書<span class="count" id="cntOwned">0</span></button>
+    <button type="button" data-own="wish" role="tab"><span class="oi">🛒</span>検討中<span class="count" id="cntWish">0</span></button>
+  </div>
+  <div class="own-sub" id="ownSub" hidden>
+    <div class="locchips" id="locChips"></div>
+    <div class="seg" id="readSeg" role="group" aria-label="読書の状態">
+      <button type="button" data-r="all" class="on">すべて</button><button type="button" data-r="unread">未読</button><button type="button" data-r="reading">読書中</button><button type="button" data-r="done">読了</button>
+    </div>
   </div>
 </div>
 
@@ -1238,8 +1263,6 @@ var TABS = [
   {id:'sched',   icon:'📅', label:'予定'},
   {id:'someday', icon:'🕓', label:'いつか'},
   {id:'done',    icon:'✅', label:'見た・読んだ'},
-  {id:'owned',   icon:'📚', label:'蔵書',   book:true},
-  {id:'wish',    icon:'🛒', label:'検討中', book:true},
   {id:'notes',   icon:'📝', label:'記録あり'},
   {id:'all',     icon:'📚', label:'すべて'}
 ];
@@ -1256,11 +1279,15 @@ var ui = (function(){
              // 書籍は表紙を並べる表示が既定（マイ本棚と同じ）
              // 最初に開いたときの画面：'last'（前回の続き）・'video'・'book'
              start: (o.start==='video' || o.start==='book') ? o.start : 'last',
+             own: (o.own==='owned' || o.own==='wish') ? o.own : 'all',
              bookView: (o.bookView==='cover' || [1,2,3].indexOf(+o.bookView)>-1) ? (o.bookView==='cover' ? 'cover' : +o.bookView) : 'cover' };
-  }catch(e){ return {domain:'video', cols:1, tabs:{}, bookView:'cover', start:'last'}; }
+  }catch(e){ return {domain:'video', cols:1, tabs:{}, bookView:'cover', start:'last', own:'all'}; }
 })();
 if(ui.start==='video' || ui.start==='book') ui.domain=ui.start;   // 設定で決めた画面から始める
 tab = ui.tabs[ui.domain] || 'sched';
+// 前の版では蔵書・検討中がタブだった。覚えていたら、持っているかの切り替えに移す
+if(tab==='owned' || tab==='wish'){ ui.own=tab; tab='all'; ui.tabs[ui.domain]=tab; }
+if(ui.tabs.book==='owned' || ui.tabs.book==='wish') ui.tabs.book='all';
 function saveUI(){ try{ localStorage.setItem(UIKEY, JSON.stringify(ui)); }catch(e){} }
 /* 最後に見ていたタブを、映像・書籍それぞれ覚えておく */
 function rememberTab(){ ui.tabs[ui.domain]=tab; saveUI(); }
@@ -2442,13 +2469,13 @@ function scrollToForm(){
   var y=$('formBox').getBoundingClientRect().top+window.scrollY-10;
   window.scrollTo({top:Math.max(0,y), behavior:'smooth'});
 }
-function defaultStatus(){ return STATUS[tab] ? tab : (isShelfTab(tab) ? 'someday' : 'sched'); }
+function defaultStatus(){ return STATUS[tab] ? tab : (shelfMode() ? 'someday' : 'sched'); }
 function resetForm(){
   editingId=null; pendingSrc=null;
   $('form').reset();
   $('f-status').value = defaultStatus();
   fillLocSelect($('f-loc'), shelfView.loc!=='all' ? shelfView.loc : undefined);
-  $('f-own').value = isShelfTab(tab) ? tab : '';
+  $('f-own').value = shelfMode() || '';
   $('f-cat').value = ui.domain==='book' ? 'book' : 'anime';
   $('formTitle').textContent = ui.domain==='book' ? '本を手入力で追加する' : '作品を手入力で追加する';
   $('formBox').classList.remove('editing');
@@ -2612,9 +2639,8 @@ function visible(){
     if(!inDomain(it)) return false;
     if(tab==='fav'){ if(!it.fav) return false; }
     else if(tab==='notes'){ if(!(it.notes||[]).length) return false; }
-    else if(isShelfTab(tab)){ if(it.own!==tab) return false; }
     else if(tab!=='all'){ if(it.status!==tab) return false; }
-    if(ui.domain==='book' && !shelfFilter(it)) return false;
+    if(ui.domain==='book' && (!ownMatch(it) || !shelfFilter(it))) return false;
     if(cf!=='all' && it.cat!==cf) return false;
     if(q){
       var hay=[it.title, it.ch, it.memo, it.author, it.publisher, it.isbn, it.loc, genresOf(it).join(' '), noteHay(it)].join(' ').toLowerCase();
@@ -2631,7 +2657,7 @@ function lastNoteAt(it){
 function sortItems(arr){
   return arr.slice().sort(function(a,b){
     if(tab==='notes') return lastNoteAt(b)-lastNoteAt(a);     // 最近書いた順
-    if(isShelfTab(tab)){                                       // 蔵書・検討中は自分で並べた順
+    if(manualOrder()){                                         // 蔵書・検討中は自分で並べた順
       var oa=typeof a.shelfOrder==='number' ? a.shelfOrder : Infinity, ob=typeof b.shelfOrder==='number' ? b.shelfOrder : Infinity;
       if(oa!==ob) return oa<ob ? -1 : 1;
     }
@@ -2703,7 +2729,7 @@ function curView(){ return ui.domain==='book' ? ui.bookView : ui.cols; }
 });
 function renderTabs(){
   renderDomain();
-  var mine=items.filter(inDomain);
+  var mine=items.filter(function(i){ return inDomain(i) && ownMatch(i); });
   var counts={
     fav:     mine.filter(function(i){ return i.fav; }).length,
     sched:   mine.filter(function(i){ return i.status==='sched'; }).length,
@@ -2716,9 +2742,7 @@ function renderTabs(){
   };
   var nav=$('tabs'); nav.textContent='';
   var bkd=ui.domain==='book';
-  nav.classList.toggle('book8', bkd);
   $('imp-scan').hidden=!bkd;
-  if(!bkd && isShelfTab(tab)) tab='sched';
   TABS.forEach(function(t){
     if(t.book && !bkd) return;
     var b=document.createElement('button');
@@ -2729,7 +2753,6 @@ function renderTabs(){
       tab=t.id; rememberTab();
       if(!editingId){
         $('f-status').value=defaultStatus();
-        $('f-own').value=isShelfTab(t.id) ? t.id : $('f-own').value;
         syncFormRows();
       }
       render();
@@ -2788,7 +2811,7 @@ function makeItemEl(it){
     meta.appendChild(s);
   }
   chip(CATS[it.cat].icon+' '+CATS[it.cat].label);
-  if(isShelfTab(tab)) chip(READ_LABEL[readState(it)]);
+  if(shelfMode()) chip(READ_LABEL[readState(it)]);
   else if(!STATUS[tab]) chip(STATUS[it.status].icon+' '+stLabel(it.status, it.cat));
 
   if(it.date){
@@ -2974,7 +2997,7 @@ function makeItemEl(it){
     }
   }, null, false);
   li.appendChild(act);
-  if(bk && isShelfTab(tab)) attachDrag(li);
+  if(bk && manualOrder()) attachDrag(li);
   return li;
 }
 
@@ -3044,8 +3067,8 @@ function makeCoverEl(it){
 
   // 左上：状態
   var st, cls='';
-  if(isShelfTab(tab) && it.own==='wish'){ st = it.inCart ? '🛒 カート' : ''; cls='cart'; }
-  else if(isShelfTab(tab) || it.own==='owned'){ var r=readState(it); st=READ_LABEL[r]; cls=r; }
+  if(shelfMode() && it.own==='wish'){ st = it.inCart ? '🛒 カート' : ''; cls='cart'; }
+  else if(shelfMode() || it.own==='owned'){ var r=readState(it); st=READ_LABEL[r]; cls=r; }
   else if(it.status==='sched'){ var n=daysUntil(it.date); st = it.date ? (n>=0 ? (n===0?'今日発売':(n===1?'明日発売':'あと'+n+'日')) : '発売済み') : '発売予定'; cls='sched'; }
   else st=stLabel(it.status, it.cat), cls=it.status;
   if(st){ var b=document.createElement('span'); b.className='cc-badge '+cls; b.textContent=st; wrap.appendChild(b); }
@@ -3072,14 +3095,14 @@ function makeCoverEl(it){
   li.appendChild(t);
   var sub='';
   if(it.own==='wish' && it.price && it.price.total) sub=yen(it.price.total);
-  else if(tab==='owned' && shelfView.loc==='all' && it.loc) sub='📍'+it.loc;
+  else if(shelfMode()==='owned' && shelfView.loc==='all' && it.loc) sub='📍'+it.loc;
   else if(it.status==='sched' && it.date) sub=fmtDate(it.date,true)+' 発売';
   else if(it.author) sub=authorText(it.author);
   if(sub){ var sb=document.createElement('div'); sb.className='cc-sub'+(it.own==='wish'&&it.price?' price':''); sb.textContent=sub; li.appendChild(sb); }
 
   li.addEventListener('click', function(){ if(!suppressClick) openSheet(it.id); });
   li.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-  if(isShelfTab(tab)) attachDrag(li);
+  if(manualOrder()) attachDrag(li);
   return li;
 }
 
@@ -3115,7 +3138,7 @@ function renderList(){
     area.appendChild(e);
     return;
   }
-  if(isShelfTab(tab) && list.length>1){
+  if(manualOrder() && list.length>1){
     var hint=document.createElement('p'); hint.className='drag-hint';
     hint.textContent=(curView()==='cover' ? '表紙' : 'カード')+'を長押しすると、ドラッグで並べ替えられます。押すと記録の画面がひらきます。';
     area.appendChild(hint);
@@ -3906,7 +3929,22 @@ var APP_URL = SITE_URL();
 function SITE_URL(){ return 'https://kuru77.github.io/shidokuroku/'; }
 
 function genresOf(it){ return Array.isArray(it.genres) ? it.genres : []; }
-function isShelfTab(t){ return t==='owned' || t==='wish'; }
+/* 書籍で「蔵書」「検討中」を選んでいるとき、その値（'owned' / 'wish'）。それ以外は null */
+function shelfMode(){ return (ui.domain==='book' && (ui.own==='owned' || ui.own==='wish')) ? ui.own : null; }
+function ownMatch(it){ var m=shelfMode(); return !m || !isBook(it.cat) || it.own===m; }
+/* 自分で並べた順にするのは、蔵書・検討中を「すべて」のタブで見ているとき */
+function manualOrder(){ return !!shelfMode() && tab==='all'; }
+function setOwn(v){
+  if(ui.own===v) return;
+  ui.own=v;
+  if(v!=='all' && tab!=='fav' && tab!=='notes') tab='all';   // 持っている本をまず全部見せる
+  rememberTab(); saveUI();
+  if(!editingId){ $('f-own').value = shelfMode()||''; $('f-status').value=defaultStatus(); syncFormRows(); }
+  render();
+}
+[].forEach.call(document.querySelectorAll('#ownSeg button'), function(b){
+  b.addEventListener('click', function(){ setOwn(b.dataset.own); });
+});
 function readState(it){
   if(it.status==='done') return 'done';
   if(it.logs && it.logs.length) return 'reading';
@@ -4209,7 +4247,7 @@ async function openScanner(){
   showModal('scanModal');
   setScanHint('本は <b>978</b>、雑誌は <b>491</b> で始まるバーコードを枠に合わせてください');
   scanning=true; scanCooldownUntil=0; lastScanned=null;
-  $('contDest').value = tab==='wish' ? 'wish' : (tab==='owned' || ui.domain==='book' ? 'owned' : 'owned');
+  $('contDest').value = shelfMode()==='wish' ? 'wish' : 'owned';
   fillLocSelect($('contLocation'), shelfView.loc!=='all' ? shelfView.loc : $('contLocation').value);
   syncContOpts();
   var video=$('scanVideo');
@@ -4332,7 +4370,7 @@ async function lookupAndConfirm(code){
   fillLocSelect($('confirmLocation'), shelfView.loc!=='all' ? shelfView.loc : undefined);
   pendingGenres=[];
   renderGenreChips($('confirmGenres'), pendingGenres, function(next){ pendingGenres=next; });
-  setPendingDest(tab==='wish' ? 'wish' : (tab==='owned' ? 'owned' : (ui.domain==='book' && tab!=='someday' && tab!=='sched' ? 'owned' : (tab==='someday'||tab==='sched' ? '' : 'owned'))));
+  setPendingDest(shelfMode() || (tab==='someday' || tab==='sched' ? '' : 'owned'));
   pending=null;
   showModal('confirmModal');
   var info=await fetchBookInfo(code);
@@ -4373,7 +4411,8 @@ function addPending(){
   pending=null;
   hideModal('confirmModal');
   ui.domain='book'; saveUI();
-  if(pendingDest) tab=pendingDest; else if(!STATUS[tab]) tab=it.status;
+  if(pendingDest){ ui.own=pendingDest; tab='all'; } else { ui.own='all'; if(!STATUS[tab]) tab=it.status; }
+  rememberTab(); saveUI();
   save(); render();
   toast('「'+it.title+'」を登録しました', '📝 記録をひらく', function(){ $('toast').hidden=true; openSheet(it.id); });
   if(!info.price && pendingDest) setTimeout(backfillPrices, 500);
@@ -4576,7 +4615,18 @@ function renderShelfBar(){
   var cc=items.filter(function(b){ return b.own==='wish' && b.inCart; }).length;
   $('cartCount').hidden=!cc; $('cartCount').textContent=cc;
   if(!book) return;
-  var owned=tab==='owned';
+  var owned=shelfMode()==='owned';
+  // 持っているかの帯
+  $('ownBar').hidden=!book;
+  var bks=items.filter(function(b){ return isBook(b.cat); });
+  $('cntOwnAll').textContent=bks.length;
+  $('cntOwned').textContent=bks.filter(function(b){ return b.own==='owned'; }).length;
+  $('cntWish').textContent=bks.filter(function(b){ return b.own==='wish'; }).length;
+  [].forEach.call(document.querySelectorAll('#ownSeg button'), function(b){
+    var on=b.dataset.own===(ui.own||'all');
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false');
+  });
+  $('ownSub').hidden=!owned;
   // 置き場所（蔵書のタブのとき）
   var lc=$('locChips'); lc.textContent=''; lc.hidden=!owned;
   if(owned){
@@ -4602,7 +4652,7 @@ function renderShelfBar(){
 }
 function shelfFilter(it){
   if(!isBook(it.cat)) return true;
-  if(tab==='owned'){
+  if(shelfMode()==='owned'){
     if(shelfView.loc!=='all' && it.loc!==shelfView.loc) return false;
     if(shelfView.read!=='all' && readState(it)!==shelfView.read) return false;
   }
@@ -4622,7 +4672,7 @@ $('kuBtn').addEventListener('click', function(){ shelfView.ku=!shelfView.ku; ren
 var LONG_PRESS_MS=450, dragCtx=null, suppressClick=false;
 function attachDrag(li){
   li.addEventListener('pointerdown', function(e){
-    if(dragCtx || !isShelfTab(tab)) return;
+    if(dragCtx || !manualOrder()) return;
     if(e.pointerType==='mouse' && e.button!==0) return;
     if(e.target.closest('button,a,input,select,textarea')) return;
     dragCtx={ li:li, pointerId:e.pointerId, sx:e.clientX, sy:e.clientY, lx:e.clientX, ly:e.clientY, dragging:false };
