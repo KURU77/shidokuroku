@@ -693,6 +693,26 @@
   .qr-area{text-align:center;margin-top:10px;font-size:12px;color:var(--muted)}
   #legacyBox .formfoot{margin:6px 0}
 
+  /* ---- 検索欄の右端の ×（入力したときだけ出る） ---- */
+  .clr-wrap{position:relative;display:flex;min-width:0}
+  .clr-wrap > input{flex:1 1 auto;width:100%;min-width:0;padding-right:38px}
+  .clr-btn{
+    position:absolute;right:7px;top:50%;transform:translateY(-50%);
+    width:24px;height:24px;border-radius:50%;border:none;padding:0;cursor:pointer;
+    background:#b9c1d6;color:#fff;font-size:15px;line-height:24px;text-align:center;font-family:inherit;
+    display:flex;align-items:center;justify-content:center;transition:background .15s;
+  }
+  .clr-btn:hover{background:#7a86a6}
+  /* 何も入っていないとき（プレースホルダーが見えているとき）は出さない。
+     プログラムで値を変えたときも自動で合う */
+  .clr-wrap > input:placeholder-shown + .clr-btn{display:none}
+  .import .row .clr-wrap{flex:1 1 240px}
+  .filterbar .clr-wrap{flex:1 1 200px}
+  .src-find .clr-wrap{flex:1 1 auto}
+  @media(max-width:560px){
+    .import .row .clr-wrap,.filterbar .clr-wrap{flex-basis:100%}
+  }
+
   /* ---- 書籍：表紙を並べる表示 ---- */
   ul.list.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 11px}
   @media(max-width:480px){ ul.list.covers{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 9px} }
@@ -2443,6 +2463,7 @@ function srcName(ref){
 }
 
 $('imp-go').addEventListener('click', runImport);
+$('imp-q').addEventListener('input', function(){ if(!$('imp-q').value){ clearResults(); setStatus(''); } });
 $('imp-q').addEventListener('keydown', function(e){
   if(e.key==='Enter'){ e.preventDefault(); runImport(); }
 });
@@ -3847,6 +3868,7 @@ function srcEditor(d, s, i){
     });
     q.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); go.click(); } });
     fr.appendChild(q); fr.appendChild(go);
+    attachClear(q);
     w.appendChild(fr); w.appendChild(res);
   }
 
@@ -6154,6 +6176,31 @@ function showOfflineBar(off){
 window.addEventListener('offline', function(){ showOfflineBar(true); });
 window.addEventListener('online',  function(){ showOfflineBar(false); });
 showOfflineBar(navigator.onLine===false);
+
+/* 検索欄の右端に × を付ける（押すと入力を一括で消す。Esc でも消せる） */
+function attachClear(inp){
+  if(!inp || inp.dataset.clr || !inp.parentNode) return;
+  inp.dataset.clr='1';
+  if(!inp.placeholder) inp.placeholder=' ';            // 空のときに × を隠す判定に使う
+  var wrap=document.createElement('span');
+  wrap.className='clr-wrap';
+  inp.parentNode.insertBefore(wrap, inp);
+  wrap.appendChild(inp);
+  var b=document.createElement('button');
+  b.type='button'; b.className='clr-btn'; b.textContent='×';
+  b.title='入力を消す'; b.setAttribute('aria-label','入力を消す');
+  b.addEventListener('mousedown', function(e){ e.preventDefault(); });   // 入力欄のフォーカスを外さない
+  b.addEventListener('click', function(){
+    inp.value='';
+    inp.dispatchEvent(new Event('input', {bubbles:true}));
+    inp.focus();
+  });
+  inp.addEventListener('keydown', function(e){
+    if(e.key==='Escape' && inp.value){ e.preventDefault(); e.stopPropagation(); b.click(); }
+  });
+  wrap.appendChild(b);
+}
+['imp-q','search','manualIsbn'].forEach(function(id){ attachClear($(id)); });
 
 /* ================= 起動 ================= */
 takeOAuthReturn();        // Google から戻ってきたところならトークンを受け取る
