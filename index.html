@@ -730,13 +730,20 @@
     <span class="qi">🔔</span><span class="qt"><b>お知らせ</b><small id="qNotify"></small></span>
   </button>
   <button type="button" class="qtile" data-panel="dataPanel" aria-expanded="false">
-    <span class="qi">💾</span><span class="qt"><b>データ</b><small>書き出し・引き継ぎ</small></span>
+    <span class="qi">⚙️</span><span class="qt"><b>設定・データ</b><small id="qData">最初の画面・書き出し</small></span>
   </button>
 </nav>
 
 <details class="panel" id="dataPanel">
-  <summary>💾 データの書き出し・読み込み・引き継ぎ</summary>
+  <summary>⚙️ 設定・データ（最初の画面・書き出し・引き継ぎ）</summary>
   <div class="help-body">
+    <p class="h-lead" style="margin-top:8px">🏠 最初に開いたときの画面</p>
+    <div class="seg wide" id="startSeg" role="group" aria-label="最初に開いたときの画面">
+      <button type="button" data-start="last">前回の続き</button><button type="button" data-start="video">🎬 映像作品</button><button type="button" data-start="book">📖 書籍</button>
+    </div>
+    <p class="h-note" style="margin-top:4px">この端末で開いたときに、映像作品と書籍のどちらから始めるかです（端末ごとに決められます。タブは、それぞれ前回見ていたものになります）。</p>
+    <div class="n-block">
+    <p class="h-lead" style="margin-top:4px">💾 書き出し・読み込み</p>
     <p class="h-note" style="margin-top:8px">
       ［書き出し］でファイルが1つ保存されます（作品・本・蔵書・記録・置き場所・ジャンルをすべてふくみます）。
       ［読み込み］でそのファイルを選ぶと、今のデータに<b>足し合わせ</b>ます。
@@ -746,6 +753,7 @@
       <button type="button" class="btn" id="btnImport">📥 読み込み</button>
     </div>
     <input type="file" id="fileInput" accept=".json,application/json,text/plain" hidden>
+    </div>
     <div class="n-block">
       <p class="h-lead" style="margin-top:4px">🔁 前のアプリから引き継ぐ</p>
       <p class="h-note" style="margin-top:0">
@@ -1246,9 +1254,12 @@ var ui = (function(){
     return { domain: o.domain==='book' ? 'book' : 'video', cols: [1,2,3].indexOf(+o.cols)>-1 ? +o.cols : 1,
              tabs: (o.tabs && typeof o.tabs==='object') ? o.tabs : {},
              // 書籍は表紙を並べる表示が既定（マイ本棚と同じ）
+             // 最初に開いたときの画面：'last'（前回の続き）・'video'・'book'
+             start: (o.start==='video' || o.start==='book') ? o.start : 'last',
              bookView: (o.bookView==='cover' || [1,2,3].indexOf(+o.bookView)>-1) ? (o.bookView==='cover' ? 'cover' : +o.bookView) : 'cover' };
-  }catch(e){ return {domain:'video', cols:1, tabs:{}, bookView:'cover'}; }
+  }catch(e){ return {domain:'video', cols:1, tabs:{}, bookView:'cover', start:'last'}; }
 })();
+if(ui.start==='video' || ui.start==='book') ui.domain=ui.start;   // 設定で決めた画面から始める
 tab = ui.tabs[ui.domain] || 'sched';
 function saveUI(){ try{ localStorage.setItem(UIKEY, JSON.stringify(ui)); }catch(e){} }
 /* 最後に見ていたタブを、映像・書籍それぞれ覚えておく */
@@ -5513,6 +5524,21 @@ function updateQuick(){
 });
 PANELS.forEach(function(p){ $(p).addEventListener('toggle', updateQuick); });
 $('dataPanel').addEventListener('toggle', function(){ if($('dataPanel').open) renderLegacy(); });
+var START_LABEL={last:'前回の続き', video:'映像作品', book:'書籍'};
+function renderStartSeg(){
+  [].forEach.call(document.querySelectorAll('#startSeg button'), function(b){
+    var on=b.dataset.start===ui.start;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  $('qData').textContent='最初：'+START_LABEL[ui.start];
+}
+[].forEach.call(document.querySelectorAll('#startSeg button'), function(b){
+  b.addEventListener('click', function(){
+    ui.start=b.dataset.start; saveUI(); renderStartSeg();
+    toast('次に開いたときは「'+START_LABEL[ui.start]+'」'+(ui.start==='last'?'の画面から始めます':'から始めます'));
+  });
+});
+renderStartSeg();
 
 /* ================= アプリ版（Capacitor）のための調整 ================= */
 var IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform &&
