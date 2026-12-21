@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="視読録リスト">
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512">
+      <stop offset="0" stop-color="#4b6ff0"/>
+      <stop offset=".55" stop-color="#3b62d8"/>
+      <stop offset="1" stop-color="#6a45e0"/>
+    </linearGradient>
+    <linearGradient id="scr" gradientUnits="userSpaceOnUse" x1="0" y1="86" x2="0" y2="296">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e8eefc"/>
+    </linearGradient>
+    <linearGradient id="star" gradientUnits="userSpaceOnUse" x1="0" y1="354" x2="0" y2="442">
+      <stop offset="0" stop-color="#ffd76a"/>
+      <stop offset="1" stop-color="#f5a623"/>
+    </linearGradient>
+    <clipPath id="tileClip"><rect width="512" height="512" rx="114"/></clipPath>
+  </defs>
+  <g clip-path="url(#tileClip)">
+    <rect width="512" height="512" fill="url(#tile)"/>
+    <rect x="222" y="292" width="40" height="36" rx="10" fill="#ffffff" opacity=".92"/>
+    <rect x="176" y="324" width="132" height="28" rx="14" fill="#ffffff" opacity=".92"/>
+    <rect x="78" y="86" width="326" height="210" rx="32" fill="url(#scr)"/>
+    <polygon points="204.04,143 292.04,191 204.04,239" fill="#3b62d8" stroke="#3b62d8" stroke-width="22" stroke-linejoin="round"/>
+    <circle cx="392" cy="392" r="87" fill="url(#tile)"/>
+    <polygon points="387,376 387,442 326,420 326,354" fill="url(#star)" stroke="url(#star)" stroke-width="12" stroke-linejoin="round"/>
+    <polygon points="397,376 458,354 458,420 397,442" fill="url(#star)" stroke="url(#star)" stroke-width="12" stroke-linejoin="round"/>
+    <line x1="373" y1="393.43" x2="338" y2="381.76" stroke="#fff4dc" stroke-opacity=".92" stroke-width="7" stroke-linecap="round"/>
+    <line x1="373" y1="410.59" x2="338" y2="398.92" stroke="#fff4dc" stroke-opacity=".92" stroke-width="7" stroke-linecap="round"/>
+    <line x1="411" y1="393.43" x2="446" y2="381.76" stroke="#fff4dc" stroke-opacity=".92" stroke-width="7" stroke-linecap="round"/>
+    <line x1="411" y1="410.59" x2="446" y2="398.92" stroke="#fff4dc" stroke-opacity=".92" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>
