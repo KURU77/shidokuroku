@@ -1,32 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="視読録リスト">
   <defs>
     <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512">
-      <stop offset="0" stop-color="#4b6ff0"/>
-      <stop offset=".55" stop-color="#3b62d8"/>
-      <stop offset="1" stop-color="#6a45e0"/>
-    </linearGradient>
-    <linearGradient id="scr" gradientUnits="userSpaceOnUse" x1="0" y1="86" x2="0" y2="296">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#e8eefc"/>
-    </linearGradient>
-    <linearGradient id="star" gradientUnits="userSpaceOnUse" x1="0" y1="354" x2="0" y2="442">
-      <stop offset="0" stop-color="#ffd76a"/>
-      <stop offset="1" stop-color="#f5a623"/>
+      <stop offset="0" stop-color="#405cd6"/>
+      <stop offset=".5" stop-color="#2f5aa8"/>
+      <stop offset="1" stop-color="#1f6b5a"/>
     </linearGradient>
     <clipPath id="tileClip"><rect width="512" height="512" rx="114"/></clipPath>
   </defs>
   <g clip-path="url(#tileClip)">
     <rect width="512" height="512" fill="url(#tile)"/>
-    <rect x="222" y="292" width="40" height="36" rx="10" fill="#ffffff" opacity=".92"/>
-    <rect x="176" y="324" width="132" height="28" rx="14" fill="#ffffff" opacity=".92"/>
-    <rect x="78" y="86" width="326" height="210" rx="32" fill="url(#scr)"/>
-    <polygon points="204.04,143 292.04,191 204.04,239" fill="#3b62d8" stroke="#3b62d8" stroke-width="22" stroke-linejoin="round"/>
-    <circle cx="392" cy="392" r="87" fill="url(#tile)"/>
-    <polygon points="387,376 387,442 326,420 326,354" fill="url(#star)" stroke="url(#star)" stroke-width="12" stroke-linejoin="round"/>
-    <polygon points="397,376 458,354 458,420 397,442" fill="url(#star)" stroke="url(#star)" stroke-width="12" stroke-linejoin="round"/>
-    <line x1="373" y1="393.43" x2="338" y2="381.76" stroke="#fff4dc" stroke-opacity=".92" stroke-width="7" stroke-linecap="round"/>
-    <line x1="373" y1="410.59" x2="338" y2="398.92" stroke="#fff4dc" stroke-opacity=".92" stroke-width="7" stroke-linecap="round"/>
-    <line x1="411" y1="393.43" x2="446" y2="381.76" stroke="#fff4dc" stroke-opacity=".92" stroke-width="7" stroke-linecap="round"/>
-    <line x1="411" y1="410.59" x2="446" y2="398.92" stroke="#fff4dc" stroke-opacity=".92" stroke-width="7" stroke-linecap="round"/>
+    <rect x="109" y="174" width="54" height="198" rx="9" fill="#0a1432" opacity=".24"/>
+    <rect x="171" y="134" width="46" height="238" rx="9" fill="#0a1432" opacity=".24"/>
+    <rect x="337" y="154" width="46" height="218" rx="9" fill="#0a1432" opacity=".24"/>
+    <rect x="391" y="202" width="28" height="170" rx="9" fill="#0a1432" opacity=".24"/>
+    <rect x="225" y="194" width="104" height="178" rx="14" fill="#0a1432" opacity=".24"/>
+    <rect x="104" y="168" width="54" height="208" rx="9" fill="#ffcf5c"/>
+    <rect x="104" y="201" width="54" height="12" fill="#e8a82c"/>
+    <rect x="104" y="331" width="54" height="12" fill="#e8a82c"/>
+    <rect x="166" y="128" width="46" height="248" rx="9" fill="#ff8a66"/>
+    <rect x="166" y="167" width="46" height="12" fill="#e06344"/>
+    <rect x="166" y="323" width="46" height="12" fill="#e06344"/>
+    <rect x="332" y="148" width="46" height="228" rx="9" fill="#7fd8be"/>
+    <rect x="332" y="184" width="46" height="12" fill="#4cb093"/>
+    <rect x="332" y="327" width="46" height="12" fill="#4cb093"/>
+    <rect x="386" y="196" width="28" height="180" rx="9" fill="#f4f1ff"/>
+    <rect x="386" y="224" width="28" height="12" fill="#c9c3ee"/>
+    <rect x="386" y="337" width="28" height="12" fill="#c9c3ee"/>
+    <rect x="220" y="188" width="104" height="188" rx="14" fill="#ffffff"/>
+    <polygon points="254.68,255 300.68,282 254.68,309" fill="#405cd6" stroke="#405cd6" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="84" y="372" width="344" height="26" rx="9" fill="#fff3dc"/>
+    <rect x="90" y="392" width="332" height="3" fill="#e6d3ae"/>
   </g>
 </svg>

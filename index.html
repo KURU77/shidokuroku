@@ -673,6 +673,41 @@
   .mng-list li small{color:var(--muted)}
   .qr-area{text-align:center;margin-top:10px;font-size:12px;color:var(--muted)}
   #legacyBox .formfoot{margin:6px 0}
+
+  /* ---- 書籍：表紙を並べる表示 ---- */
+  ul.list.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 11px}
+  @media(max-width:480px){ ul.list.covers{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 9px} }
+  li.item.cover-card{
+    display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:5px;padding:0;background:none;border:none;box-shadow:none;border-radius:0;width:100%;min-width:0;
+    cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .2s;
+  }
+  li.item.cover-card:hover{box-shadow:none}
+  li.item.cover-card:hover .cc-cover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(30,40,80,.22)}
+  li.item.cover-card.pressing{transform:scale(.93)}
+  li.item.cover-card.dragging-origin{opacity:.3}
+  li.item.cover-card.drag-clone{transform:scale(1.06) rotate(2deg);filter:drop-shadow(0 14px 22px rgba(0,0,0,.32));box-shadow:none}
+  .cc-cover{position:relative;border-radius:6px;box-shadow:0 2px 8px rgba(30,40,80,.16);transition:transform .15s,box-shadow .15s;overflow:hidden;background:#e7e1d4}
+  .cc-img{aspect-ratio:2/3;width:100%;display:block}
+  .cc-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .cc-img.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 8px;text-align:center;
+             background:linear-gradient(160deg,#efe9dc,#ddd4c2);color:#5e574a;overflow:hidden;word-break:break-word}
+  .cc-img.ph span{font-size:11.5px;font-weight:700;line-height:1.4;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  .cc-img.ph small{font-size:10px;opacity:.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .cc-badge{position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;color:#fff;background:#8a8a80;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cc-badge.done{background:#2b6150}
+  .cc-badge.reading{background:#d9832e}
+  .cc-badge.cart{background:#d9832e}
+  .cc-badge.sched{background:var(--accent)}
+  .cc-badge.someday{background:#7a8299}
+  .cc-marks{position:absolute;top:5px;right:5px;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+  .cc-mark{font-size:10px;line-height:1;padding:3px 4px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  .cc-mark.ku{background:#146eb4;color:#fff;font-weight:700;padding:3px 5px}
+  .cc-prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.65)}
+  .cc-prog div{height:100%;background:#d9832e}
+  .cc-prog div.full{background:#2b6150}
+  .cc-title{font-size:12px;line-height:1.35;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--fg)}
+  .cc-sub{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-3px}
+  .cc-sub.price{color:#8a5414;font-weight:700}
 </style>
 </head>
 <body>
@@ -999,6 +1034,7 @@
     <option value="book">本</option>
   </select>
   <div class="viewsw" id="viewSw" role="group" aria-label="表示の列数">
+    <button type="button" data-cols="cover" title="表紙を並べて表示" aria-label="表紙"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="1.5" y="2" width="4.4" height="6.6" rx=".9"/><rect x="6.8" y="2" width="4.4" height="6.6" rx=".9"/><rect x="12.1" y="2" width="4.4" height="6.6" rx=".9"/><rect x="1.5" y="10" width="4.4" height="6.6" rx=".9"/><rect x="6.8" y="10" width="4.4" height="6.6" rx=".9"/><rect x="12.1" y="10" width="4.4" height="6.6" rx=".9"/></svg></button>
     <button type="button" data-cols="1" title="1列で表示" aria-label="1列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="2" y="2.5" width="14" height="3.6" rx="1.2"/><rect x="2" y="7.2" width="14" height="3.6" rx="1.2"/><rect x="2" y="11.9" width="14" height="3.6" rx="1.2"/></svg></button>
     <button type="button" data-cols="2" title="2列で表示" aria-label="2列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="2" y="2" width="6.3" height="6.3" rx="1.3"/><rect x="9.7" y="2" width="6.3" height="6.3" rx="1.3"/><rect x="2" y="9.7" width="6.3" height="6.3" rx="1.3"/><rect x="9.7" y="9.7" width="6.3" height="6.3" rx="1.3"/></svg></button>
     <button type="button" data-cols="3" title="3列で表示" aria-label="3列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="1.5" y="2" width="4.2" height="6.3" rx="1"/><rect x="6.9" y="2" width="4.2" height="6.3" rx="1"/><rect x="12.3" y="2" width="4.2" height="6.3" rx="1"/><rect x="1.5" y="9.7" width="4.2" height="6.3" rx="1"/><rect x="6.9" y="9.7" width="4.2" height="6.3" rx="1"/><rect x="12.3" y="9.7" width="4.2" height="6.3" rx="1"/></svg></button>
@@ -1208,8 +1244,10 @@ var ui = (function(){
   try{
     var o=JSON.parse(localStorage.getItem(UIKEY)||'{}')||{};
     return { domain: o.domain==='book' ? 'book' : 'video', cols: [1,2,3].indexOf(+o.cols)>-1 ? +o.cols : 1,
-             tabs: (o.tabs && typeof o.tabs==='object') ? o.tabs : {} };
-  }catch(e){ return {domain:'video', cols:1, tabs:{}}; }
+             tabs: (o.tabs && typeof o.tabs==='object') ? o.tabs : {},
+             // 書籍は表紙を並べる表示が既定（マイ本棚と同じ）
+             bookView: (o.bookView==='cover' || [1,2,3].indexOf(+o.bookView)>-1) ? (o.bookView==='cover' ? 'cover' : +o.bookView) : 'cover' };
+  }catch(e){ return {domain:'video', cols:1, tabs:{}, bookView:'cover'}; }
 })();
 tab = ui.tabs[ui.domain] || 'sched';
 function saveUI(){ try{ localStorage.setItem(UIKEY, JSON.stringify(ui)); }catch(e){} }
@@ -1275,6 +1313,13 @@ function persistLocal(){
     localStorage.setItem(KEY, JSON.stringify(items));
     localStorage.setItem(DELKEY, JSON.stringify(deleted));
   }catch(e){ alert('保存できませんでした（ブラウザの保存領域が満杯かもしれません）'); }
+}
+/* 裏で自動に補った内容（定価など）を保存する。更新時刻を押さないので、
+   ほかの端末で手で直した内容を同期で上書きすることはない（同じ時刻のときだけ、この端末の中身が残る）。 */
+function saveSoft(list){
+  list.forEach(function(r){ if(r && r.id && SHADOW[r.id]!==undefined) SHADOW[r.id]=recSig(r); });
+  persistLocal();
+  syncSoon();
 }
 function save(){
   stampChanges();
@@ -2610,9 +2655,12 @@ function renderDomain(){
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   $('catFilter').hidden = (ui.domain==='book');
+  var v=curView();
   [].forEach.call(document.querySelectorAll('#viewSw button'), function(b){
-    b.classList.toggle('on', +b.dataset.cols===ui.cols);
-    b.setAttribute('aria-pressed', +b.dataset.cols===ui.cols ? 'true' : 'false');
+    var val = b.dataset.cols==='cover' ? 'cover' : +b.dataset.cols;
+    if(b.dataset.cols==='cover') b.hidden = ui.domain!=='book';
+    b.classList.toggle('on', val===v);
+    b.setAttribute('aria-pressed', val===v ? 'true' : 'false');
   });
 }
 function setDomain(d){
@@ -2633,8 +2681,14 @@ function setDomain(d){
 [].forEach.call(document.querySelectorAll('#domain button'), function(b){
   b.addEventListener('click', function(){ setDomain(b.dataset.d); });
 });
+/* 今の表示：書籍は 'cover'（表紙）か 1〜3列、映像は 1〜3列。映像と書籍で別々に覚える */
+function curView(){ return ui.domain==='book' ? ui.bookView : ui.cols; }
 [].forEach.call(document.querySelectorAll('#viewSw button'), function(b){
-  b.addEventListener('click', function(){ ui.cols=+b.dataset.cols; saveUI(); render(); });
+  b.addEventListener('click', function(){
+    var val = b.dataset.cols==='cover' ? 'cover' : +b.dataset.cols;
+    if(ui.domain==='book') ui.bookView=val; else ui.cols=val;
+    saveUI(); render();
+  });
 });
 function renderTabs(){
   renderDomain();
@@ -2913,15 +2967,125 @@ function makeItemEl(it){
   return li;
 }
 
+/* ================= 書籍：表紙を並べる表示（マイ本棚と同じ見せ方） =================
+   表紙を大きく出し、左上に状態、右上に印（記録・KU）、下に書名。押すと記録の画面がひらく。
+   蔵書・検討中のタブでは長押し→ドラッグで並べ替えられる。
+   表紙が登録されていない本は、Amazon・Google Books の書影を順に試し、見つかったら覚えておく。 */
+/* 見つけた書影は、この端末の控え（同期しない）に覚える。
+   本のデータに書き込むと「編集」と同じ扱いになり、別の端末で同じころに直した内容を
+   同期で上書きしてしまうため。 */
+var COVERKEY='shidoku.covers.v1';
+var coverCache=(function(){ try{ return JSON.parse(localStorage.getItem(COVERKEY))||{}; }catch(e){ return {}; } })();
+var coverCacheTimer=0;
+function saveCoverCache(){
+  clearTimeout(coverCacheTimer);
+  coverCacheTimer=setTimeout(function(){ try{ localStorage.setItem(COVERKEY, JSON.stringify(coverCache)); }catch(e){} }, 800);
+}
+function coverCandidates(it){
+  var c=[], u=normUrl(it.cover);
+  if(u) c.push(u);
+  var i13=normIsbn(it.isbn), hit=i13 && coverCache[i13];
+  if(hit && hit.u) c.push(hit.u);
+  // 前に探して見つからなかった本は、1週間は探し直さない
+  if(i13 && !(hit && hit.none && Date.now()-hit.none<7*86400000)){
+    var i10=isbn13to10(i13);
+    if(i10) c.push('https://images-na.ssl-images-amazon.com/images/P/'+i10+'.09.LZZZZZZZ.jpg');
+    c.push('https://books.google.com/books/content?vid=ISBN'+i13+'&printsec=frontcover&img=1&zoom=1');
+  }
+  return c.filter(function(x,i,a){ return a.indexOf(x)===i; });
+}
+function rememberCover(it, url){
+  var i13=normIsbn(it.isbn);
+  if(!i13) return;
+  coverCache[i13]= url ? {u:url} : {none:Date.now()};
+  saveCoverCache();
+}
+function coverImg(it, cls){
+  var box=document.createElement('div'); box.className=cls;
+  var list=coverCandidates(it), k=0;
+  function placeholder(){
+    box.textContent=''; box.classList.add('ph');
+    var t=document.createElement('span'); t.textContent=it.title; box.appendChild(t);
+    if(it.author){ var a=document.createElement('small'); a.textContent=authorText(it.author); box.appendChild(a); }
+  }
+  function tryNext(){
+    if(k>=list.length){ placeholder(); if(!normUrl(it.cover) && list.length) rememberCover(it, ''); return; }
+    var url=list[k++], img=new Image();
+    img.alt=''; img.decoding='async'; img.draggable=false;   // 画面に入れる前に読み込ませる（lazy だと始まらない）
+    img.onload=function(){
+      // Amazon は無いとき 1×1、Google Books は 128×170 の「画像なし」を返すので、それは使わない
+      if(img.naturalWidth<=10 || (img.naturalWidth===128 && img.naturalHeight===170)){ tryNext(); return; }
+      box.textContent=''; box.classList.remove('ph'); box.appendChild(img);
+      if(url!==normUrl(it.cover)) rememberCover(it, url);
+    };
+    img.onerror=tryNext;
+    img.src=url;
+  }
+  if(list.length){ placeholder(); tryNext(); } else placeholder();
+  return box;
+}
+function makeCoverEl(it){
+  var li=document.createElement('li');
+  li.className='item cover-card'; li.dataset.cat=it.cat; li.dataset.id=it.id;
+  li.title=it.title+(it.author ? '／'+authorText(it.author) : '');
+  var wrap=document.createElement('div'); wrap.className='cc-cover';
+  wrap.appendChild(coverImg(it, 'cc-img'));
+
+  // 左上：状態
+  var st, cls='';
+  if(isShelfTab(tab) && it.own==='wish'){ st = it.inCart ? '🛒 カート' : ''; cls='cart'; }
+  else if(isShelfTab(tab) || it.own==='owned'){ var r=readState(it); st=READ_LABEL[r]; cls=r; }
+  else if(it.status==='sched'){ var n=daysUntil(it.date); st = it.date ? (n>=0 ? (n===0?'今日発売':(n===1?'明日発売':'あと'+n+'日')) : '発売済み') : '発売予定'; cls='sched'; }
+  else st=stLabel(it.status, it.cat), cls=it.status;
+  if(st){ var b=document.createElement('span'); b.className='cc-badge '+cls; b.textContent=st; wrap.appendChild(b); }
+
+  // 右上：印
+  var marks=document.createElement('div'); marks.className='cc-marks';
+  if(it.fav) marks.appendChild(h('span','cc-mark','🔖'));
+  if((it.notes||[]).length) marks.appendChild(h('span','cc-mark','📝'));
+  if(it.ku && it.ku.status==='yes') marks.appendChild(h('span','cc-mark ku','KU'));
+  if(it.reserved) marks.appendChild(h('span','cc-mark','🧾'));
+  if(marks.childNodes.length) wrap.appendChild(marks);
+
+  // 下端：読み進み（ページ、または巻）
+  var pct=pageProgress(it);
+  if(pct===null && it.seasons) pct=Math.min(100, Math.round((it.seen||0)/it.seasons*100));
+  if(pct!==null){
+    var pm=document.createElement('div'); pm.className='cc-prog';
+    var f=document.createElement('div'); f.style.width=pct+'%'; if(pct>=100) f.className='full';
+    pm.appendChild(f); wrap.appendChild(pm);
+  }
+  li.appendChild(wrap);
+
+  var t=document.createElement('div'); t.className='cc-title'; t.textContent=it.title;
+  li.appendChild(t);
+  var sub='';
+  if(it.own==='wish' && it.price && it.price.total) sub=yen(it.price.total);
+  else if(tab==='owned' && shelfView.loc==='all' && it.loc) sub='📍'+it.loc;
+  else if(it.status==='sched' && it.date) sub=fmtDate(it.date,true)+' 発売';
+  else if(it.author) sub=authorText(it.author);
+  if(sub){ var sb=document.createElement('div'); sb.className='cc-sub'+(it.own==='wish'&&it.price?' price':''); sb.textContent=sub; li.appendChild(sb); }
+
+  li.addEventListener('click', function(){ if(!suppressClick) openSheet(it.id); });
+  li.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  if(isShelfTab(tab)) attachDrag(li);
+  return li;
+}
+
 function appendGroup(area, list, heading){
   if(!list.length) return;
   if(heading){
     var h=document.createElement('div'); h.className='group-head';
     h.textContent=heading; area.appendChild(h);
   }
-  var ul=document.createElement('ul');
-  ul.className='list'+(ui.cols>1 ? ' grid cols-'+ui.cols : '');
-  list.forEach(function(it){ ul.appendChild(makeItemEl(it)); });
+  var ul=document.createElement('ul'), v=curView();
+  if(v==='cover'){
+    ul.className='list covers';
+    list.forEach(function(it){ ul.appendChild(makeCoverEl(it)); });
+  }else{
+    ul.className='list'+(v>1 ? ' grid cols-'+v : '');
+    list.forEach(function(it){ ul.appendChild(makeItemEl(it)); });
+  }
   area.appendChild(ul);
 }
 function renderList(){
@@ -2942,7 +3106,7 @@ function renderList(){
   }
   if(isShelfTab(tab) && list.length>1){
     var hint=document.createElement('p'); hint.className='drag-hint';
-    hint.textContent='カードを長押しすると、ドラッグで並べ替えられます。';
+    hint.textContent=(curView()==='cover' ? '表紙' : 'カード')+'を長押しすると、ドラッグで並べ替えられます。押すと記録の画面がひらきます。';
     area.appendChild(hint);
   }
   if(tab==='sched'){
@@ -3121,7 +3285,19 @@ function linkified(text){
    ほかの記録へ飛んだときは、元の作品を stack に積んで「← 戻る」で帰れるようにする。
    スマホの戻るボタン（ブラウザの戻る）でも閉じられるよう、開くときに履歴を1つ積む。 */
 var SH = {id:null, stack:[], filter:'all', draft:null, pushed:false};
-function draftSig(d){ return JSON.stringify([d.kind, d.text, d.at, d.date, d.sources]); }
+/* 書く欄は「感想」と「調べたこと」を別々に持つ（切り替えても中身は混ざらない）。
+   画面に出ているほうを d.text / d.at / d.sources に読み込み、切り替えるときに parts へ戻す。
+   保存すると、書いてあるほうをそれぞれ別の記録にする。 */
+function storePart(d){ var p=d.parts[d.kind]; p.at=d.at; p.text=d.text; p.sources=d.sources; }
+function loadPart(d, k){ var p=d.parts[k]; d.kind=k; d.id=p.id; d.created=p.created; d.at=p.at; d.text=p.text; d.sources=p.sources; }
+function partOf(kind, n){
+  return n ? { id:n.id, created:n.created, at:n.at||'', text:n.text||'',
+               sources:(n.sources||[]).map(function(s){ return Object.assign(blankSrc(s.type), s); }) }
+           : { id:null, created:null, at:'', text:'', sources: kind==='research' ? [blankSrc('book')] : [] };
+}
+function partSources(p){ return (p.sources||[]).map(cleanSrc).filter(function(s){ return s.title || s.url || s.isbn || s.quote; }); }
+function partFilled(p){ return !!(String(p.text||'').trim() || partSources(p).length); }
+function draftSig(d){ storePart(d); return JSON.stringify([d.date, d.parts]); }
 function draftDirty(){ return !!(SH.draft && draftSig(SH.draft)!==SH.draft.orig); }
 function confirmDiscard(){
   return !draftDirty() || confirm('書きかけの記録があります。保存せずに移動しますか？');
@@ -3237,11 +3413,47 @@ function renderSheet(opts){
     if(!confirmDiscard()) return;
     SH.draft=null; closeSheet(false); startEdit(it.id);
   }));
+  links.appendChild(btn(it.fav ? '🔖 お気に入りから外す' : '🔖 お気に入りに入れる', 'svc', function(){
+    it.fav=!it.fav; save(); render(); renderSheet({keepScroll:true});
+  }));
+  if(it.status==='sched' && it.date && daysUntil(it.date)>=0){
+    links.appendChild(btn('📆 カレンダーへ', 'svc', function(){ sendToCalendar([it], toastSay); }));
+  }
+  links.appendChild(btn('🗑 削除', 'svc', function(){
+    var nn=(it.notes||[]).length;
+    if(!confirm('「'+it.title+'」を削除しますか？'+(nn ? '\n書いた記録（'+nn+'件）もいっしょに消えます。' : ''))) return;
+    items=items.filter(function(x){ return x.id!==it.id; });
+    if(editingId===it.id){ resetForm(); closeForm(); }
+    SH.draft=null; closeSheet(false); save(); render();
+  }));
   kv.appendChild(links);
   row.appendChild(kv);
   info.appendChild(row);
   body.appendChild(info);
-  if(bk) body.appendChild(shelfSection(it));
+  if(!bk){
+    var sseg=h('div','seg wide'); sseg.style.marginTop='8px';
+    ['sched','someday','done'].forEach(function(st){
+      sseg.appendChild(btn(STATUS[st].icon+' '+stLabel(st,it.cat), it.status===st?'on':'', function(){
+        if(it.status===st) return;
+        it.status=st; if(st==='done' && !it.watched) it.watched=todayStr();
+        save(); render(); renderSheet({keepScroll:true});
+      }));
+    });
+    info.appendChild(sseg);
+  }
+  if(bk){
+    var bseg=h('div','seg wide'); bseg.style.marginTop='8px';
+    ['sched','someday','done'].forEach(function(st){
+      bseg.appendChild(btn(STATUS[st].icon+' '+stLabel(st,'book'), it.status===st?'on':'', function(){
+        if(it.status===st) return;
+        it.status=st;
+        if(st==='done'){ if(!it.watched) it.watched=todayStr(); if(it.seasons) it.seen=it.seasons; }
+        save(); render(); renderSheet({keepScroll:true});
+      }));
+    });
+    info.appendChild(bseg);
+    body.appendChild(shelfSection(it));
+  }
 
   // ② この作品・本を出典にしている、ほかの記録
   var cites=citedBy(it);
@@ -3296,7 +3508,7 @@ function renderSheet(opts){
   }
   notes.forEach(function(n){
     if(SH.filter!=='all' && kindOf(n)!==SH.filter) return;
-    if(SH.draft && SH.draft.id===n.id) return;      // 直している記録は上の欄に出ている
+    if(SH.draft && (SH.draft.parts.impression.id===n.id || SH.draft.parts.research.id===n.id)) return;   // 直している記録は上の欄に出ている
     body.appendChild(noteEl(it, n));
   });
 
@@ -3409,13 +3621,11 @@ function addBookFromSrc(it, n, s){
 function blankSrc(type){ return {type:type||'book', title:'', author:'', publisher:'', year:'', pages:'', isbn:'', url:'', accessed:'', quote:'', link:''}; }
 function startDraft(it, kind, n){
   if(SH.draft && !confirmDiscard()) return;
-  var d = n ? {
-    id:n.id, created:n.created, kind:kind, date:n.date||todayStr(), at:n.at||'', text:n.text||'',
-    sources:(n.sources||[]).map(function(s){ return Object.assign(blankSrc(s.type), s); })
-  } : {
-    id:null, kind:kind, date:todayStr(), at:'', text:'',
-    sources: kind==='research' ? [blankSrc('book')] : []
-  };
+  var other = kind==='research' ? 'impression' : 'research';
+  var d = { kind:kind, date:(n && n.date) || todayStr(), parts:{} };
+  d.parts[kind]=partOf(kind, n);
+  d.parts[other]=partOf(other, null);
+  loadPart(d, kind);
   d.orig=draftSig(d);
   SH.draft=d;
   renderSheet({keepScroll:true});
@@ -3429,15 +3639,22 @@ function renderComposer(){
   var c=h('div','composer');
   var bk=isBook((LX.byId[SH.id]||{}).cat);
 
+  storePart(d);
   var top=h('div','sh-tools');
   var seg=h('div','seg');
   ['impression','research'].forEach(function(k){
-    seg.appendChild(btn(KIND[k].icon+' '+KIND[k].label, d.kind===k ? 'on' : '', function(){ d.kind=k; renderComposer(); }));
+    // もう片方に書きかけがあれば ● を付けて知らせる
+    var mark = (k!==d.kind && partFilled(d.parts[k])) ? ' ●' : '';
+    seg.appendChild(btn(KIND[k].icon+' '+KIND[k].label+mark, d.kind===k ? 'on' : '', function(){
+      if(d.kind===k) return;
+      storePart(d); loadPart(d, k); renderComposer();
+    }));
   });
   top.appendChild(seg);
   top.appendChild(h('span','grow'));
-  top.appendChild(h('span','sub', d.id ? '記録を直しています' : '新しい記録'));
+  top.appendChild(h('span','sub', d.id ? KIND[d.kind].label+'を直しています' : '新しい'+KIND[d.kind].label));
   c.appendChild(top);
+  c.appendChild(h('p','fhint','感想と調べたことは、上で切り替えて別々に書けます。両方書いて保存すると、それぞれ別の記録になります。'));
 
   var r1=h('div','row');
   var fDate=h('div','field'); fDate.appendChild(h('label', null, '日付'));
@@ -3604,23 +3821,45 @@ function saveDraft(){
   var it=items.find(function(x){ return x.id===SH.id; });
   var d=SH.draft;
   if(!it || !d) return;
-  var text=String(d.text||'').trim();
-  var srcs=d.sources.map(cleanSrc).filter(function(s){ return s.title || s.url || s.isbn || s.quote; });
-  if(!text && !srcs.length){ alert('本文か出典のどちらかを書いてください。'); return; }
-  var now=Date.now();
-  var rec={ id:d.id || ('n'+now+Math.random().toString(36).slice(2,6)),
-            kind:d.kind, date:d.date||todayStr(), text:text,
-            created:d.created||now, _u:now };
-  var at=String(d.at||'').trim();
-  if(at) rec.at=at;
-  if(srcs.length) rec.sources=srcs;
+  storePart(d);
+  var kinds=['impression','research'];
+  if(!kinds.some(function(k){ return partFilled(d.parts[k]); })){ alert('感想か調べたことのどちらかを書いてください。'); return; }
+  // 直していた記録を空にしたときは、消してよいか確かめる
+  var removeIds=[];
+  for(var i=0;i<kinds.length;i++){
+    var pp=d.parts[kinds[i]];
+    if(pp.id && !partFilled(pp)){
+      if(!confirm('直していた'+KIND[kinds[i]].label+'が空になりました。この記録を削除しますか？（キャンセルで保存をやめます）')) return;
+      removeIds.push(pp.id);
+    }
+  }
+  var now=Date.now(), savedIds=[];
   it.notes=(it.notes||[]).slice();
-  var idx=-1;
-  it.notes.forEach(function(x,k){ if(x.id===rec.id) idx=k; });
-  if(idx>-1) it.notes[idx]=rec; else it.notes.push(rec);
+  kinds.forEach(function(k, ix){
+    var p=d.parts[k];
+    if(!partFilled(p)) return;
+    var rec={ id:p.id || ('n'+now+ix+Math.random().toString(36).slice(2,6)),
+              kind:k, date:d.date||todayStr(), text:String(p.text||'').trim(),
+              created:p.created || (now+ix), _u:now };
+    var at=String(p.at||'').trim();
+    if(at) rec.at=at;
+    var srcs=partSources(p);
+    if(srcs.length) rec.sources=srcs;
+    var idx=-1;
+    it.notes.forEach(function(x,j){ if(x.id===rec.id) idx=j; });
+    if(idx>-1) it.notes[idx]=rec; else it.notes.push(rec);
+    savedIds.push(rec.id);
+  });
+  if(removeIds.length){
+    it.notes=it.notes.filter(function(x){ return removeIds.indexOf(x.id)<0; });
+    it.ndel=it.ndel||{};
+    removeIds.forEach(function(id){ it.ndel[id]=now; });
+  }
+  if(!it.notes.length) delete it.notes;
   SH.draft=null;
   save(); render();
-  renderSheet({note:rec.id});
+  renderSheet({note:savedIds[0]});
+  if(savedIds.length===2) toast('感想と調べたことを、別々の記録として保存しました');
 }
 
 /* ================================================================
@@ -3899,14 +4138,17 @@ async function backfillPrices(){
     var targets=items.filter(function(b){ return isBook(b.cat) && b.own && !b.price && /^97[89]\d{10}$/.test(b.isbn||'') && !done[b.isbn]; })
                      .map(function(b){ return b.isbn; });
     for(var i=0;i<targets.length;i+=20){
-      var r=await fetchPrices(targets.slice(i,i+20)), changed=false;
+      var r=await fetchPrices(targets.slice(i,i+20)), changed=[];
       r.checked.forEach(function(isbn){
         done[isbn]=Date.now();
         var cur=findBookByCode(isbn);
-        if(cur && !cur.price && r.prices[isbn]){ cur.price=r.prices[isbn]; changed=true; }
+        if(cur && !cur.price && r.prices[isbn]){ cur.price=r.prices[isbn]; changed.push(cur); }
       });
       try{ localStorage.setItem(PRICE_CHECK_KEY, JSON.stringify(done)); }catch(e){}
-      if(changed){ save(); render(); }
+      if(changed.length){
+        saveSoft(changed);
+        render();
+      }
     }
   }finally{
     backfilling=false;
