@@ -592,6 +592,11 @@
   .own-sub{margin-top:8px;padding-top:8px;border-top:1px dashed #cfe3d8}
   .own-sub .locchips{border-bottom:none;margin-bottom:4px}
   .own-sub .seg button.on{background:#2b6150}
+  .own-sort{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12.5px;color:#3f5a4f}
+  .own-sort label{font-weight:700}
+  .own-sort select{width:auto;flex:0 1 auto;padding:5px 8px;background:#fff}
+  .group-head.kana,.group-head.genre{font-size:12.5px;color:#2b6150;font-weight:700;letter-spacing:.06em;border-bottom-color:#cfe3d8}
+  .group-head .gn{font-weight:400;color:var(--muted);margin-left:6px;letter-spacing:0}
 
   /* カード：蔵書の情報 */
   .badge.own{border-color:#bcd9cc;background:#eef7f2;color:#1e5a44}
@@ -972,6 +977,8 @@
       <div class="field"><label for="f-pages">ページ数</label>
         <input type="number" id="f-pages" min="0" max="99999" step="1"></div>
     </div>
+    <div class="field"><label for="f-yomi">書名の読み（五十音順の並びに使う・任意）</label>
+      <input type="text" id="f-yomi" placeholder="例：きみたちはどういきるか（分かれば自動で入ります）" autocomplete="off"></div>
     <div class="row">
       <div class="field"><label for="f-own">持っているか</label>
         <select id="f-own">
@@ -1065,6 +1072,16 @@
     <button type="button" data-own="all" role="tab"><span class="oi">📖</span>すべての本<span class="count" id="cntOwnAll">0</span></button>
     <button type="button" data-own="owned" role="tab"><span class="oi">📚</span>蔵書<span class="count" id="cntOwned">0</span></button>
     <button type="button" data-own="wish" role="tab"><span class="oi">🛒</span>検討中<span class="count" id="cntWish">0</span></button>
+  </div>
+  <div class="own-sort" id="ownSort">
+    <label for="bookSort">並び</label>
+    <select id="bookSort">
+      <option value="added">登録した順</option>
+      <option value="kana">五十音順</option>
+      <option value="genre">分野順（ジャンルごと）</option>
+      <option value="manual">自分で並べた順</option>
+    </select>
+    <button type="button" class="chipbtn" id="sortDir" title="並びの向きを変える">新しい順</button>
   </div>
   <div class="own-sub" id="ownSub" hidden>
     <div class="locchips" id="locChips"></div>
@@ -1280,6 +1297,9 @@ var ui = (function(){
              // 最初に開いたときの画面：'last'（前回の続き）・'video'・'book'
              start: (o.start==='video' || o.start==='book') ? o.start : 'last',
              own: (o.own==='owned' || o.own==='wish') ? o.own : 'all',
+             // 書籍の並び方：'added'（登録した順）・'kana'（五十音順）・'genre'（分野順）・'manual'（自分で並べた順）
+             bookSort: ['added','kana','genre','manual'].indexOf(o.bookSort)>-1 ? o.bookSort : 'added',
+             sortDesc: o.sortDesc!==false,
              bookView: (o.bookView==='cover' || [1,2,3].indexOf(+o.bookView)>-1) ? (o.bookView==='cover' ? 'cover' : +o.bookView) : 'cover' };
   }catch(e){ return {domain:'video', cols:1, tabs:{}, bookView:'cover', start:'last', own:'all'}; }
 })();
@@ -2029,6 +2049,14 @@ function obdGet(isbns){
     return map;
   }).catch(function(){ return {}; });
 }
+/* openBD の書名の読み（ONIX の collationkey。カタカナ） */
+function obdYomi(x){
+  try{
+    var te=x.onix.DescriptiveDetail.TitleDetail.TitleElement;
+    te=[].concat(te)[0];
+    return String((te.TitleText && te.TitleText.collationkey)||'').replace(/\s+/g,'');
+  }catch(e){ return ''; }
+}
 function obdToResult(x, base){
   base=base||{};
   var sm=x.summary||{}, dd=(x.onix && x.onix.DescriptiveDetail)||{};
@@ -2050,6 +2078,7 @@ function obdToResult(x, base){
     pages: pages || base.pages || '',
     cover: sm.cover || base.cover || '',
     price: priceFromOpenBd(x),
+    yomi: obdYomi(x) || base.yomi || '',
     url: base.url || ('https://www.hanmoto.com/bd/isbn/'+isbn)
   };
 }
@@ -2080,7 +2109,8 @@ function ndlSearch(params){
       out.push({ src:'ndl', srcLabel:'国立国会図書館', id:isbn||link, title:title, cat:'book',
                  author: cleanResp(all(NS_DC, 'creator')) || cleanResp(((it.getElementsByTagName('author')[0]||{}).textContent||'')),
                  publisher: one(NS_DC, 'publisher'), series: one(NS_NDL, 'seriesTitle'),
-                 isbn:isbn, date:p.date, issued:p.label, year:p.year, pages: pg ? +pg[1] : '', url:link });
+                 isbn:isbn, date:p.date, issued:p.label, year:p.year, pages: pg ? +pg[1] : '', url:link,
+                 yomi: one(NS_NDL, 'titleTranscription').replace(/\s+/g,'') });
     });
     return out;
   });
@@ -2288,7 +2318,7 @@ function applyResult(r, btn){
   // 前に選んだ作品の値が残らないよう、取り込みが埋める欄はいったん空にする
   openForm();
   $('f-seasons').value=''; $('f-seen').value=''; $('f-ch').value='';
-  ['f-author','f-publisher','f-issued','f-isbn','f-pages','f-shop'].forEach(function(id){ $(id).value=''; });
+  ['f-author','f-publisher','f-issued','f-isbn','f-pages','f-shop','f-yomi'].forEach(function(id){ $(id).value=''; });
   $('f-reserved').checked=false;
   $('f-title').value=r.title;
   $('f-cat').value=r.cat;
@@ -2307,6 +2337,7 @@ function applyResult(r, btn){
     $('f-issued').value=r.issued||'';
     $('f-isbn').value=r.isbn||'';
     $('f-pages').value=r.pages||'';
+    $('f-yomi').value=r.yomi ? toHira(r.yomi) : '';
     if(r.series) $('f-memo').value='シリーズ：'+r.series;
     syncFormRows();
     scrollToForm();
@@ -2505,6 +2536,7 @@ function startEdit(id){
   $('f-issued').value=it.issued||'';
   $('f-isbn').value=it.isbn||'';
   $('f-pages').value=it.pages||'';
+  $('f-yomi').value=it.yomi||'';
   $('f-reserved').checked=!!it.reserved;
   $('f-own').value=it.own||'';
   fillLocSelect($('f-loc'), it.loc);
@@ -2571,6 +2603,7 @@ $('form').addEventListener('submit', function(e){
     issued:    bk ? $('f-issued').value.trim()    : '',
     isbn:      bk ? (normIsbn($('f-isbn').value) || $('f-isbn').value.trim()) : '',
     pages:     bk ? numOrNull('f-pages') : null,
+    yomi:      bk ? $('f-yomi').value.trim() : '',
     cover:     bk ? ((pendingSrc && pendingSrc.cover) || '') : '',
     reserved:  (bk && $('f-reserved').checked) ? true : '',
     own:       bk ? $('f-own').value : '',
@@ -2585,9 +2618,13 @@ $('form').addEventListener('submit', function(e){
   };
 
   // 本の項目は、空なら持たせない（ほかの種類のデータを太らせない）
-  var BOOK_KEYS=['author','publisher','issued','isbn','pages','cover','reserved','shop','own','loc'];
+  var BOOK_KEYS=['author','publisher','issued','isbn','pages','cover','reserved','shop','own','loc','yomi'];
   if(!editingId && bk && pendingSrc && pendingSrc.price) data.price=pendingSrc.price;
-  if(bk && data.own && !editingId) data.shelfOrder=topOrder();
+  if(bk && data.own && !editingId){
+    data.shelfOrder=topOrder();
+    if(data.own==='owned') data.ownedAt=Date.now(); else data.wishAt=Date.now();
+  }
+  var prevOwn = editingId ? ((items.find(function(x){ return x.id===editingId; })||{}).own||'') : '';
   var saved;
   if(editingId){
     var it=items.find(function(x){ return x.id===editingId; });
@@ -2596,6 +2633,7 @@ $('form').addEventListener('submit', function(e){
       it[k]=data[k];
     });
     saved=it;
+    if(it && (it.own||'')!==prevOwn){ var nv=it.own||''; it.own=prevOwn||undefined; if(!it.own) delete it.own; setOwnState(it, nv); }
     if(it && it.own!=='wish') delete it.inCart;
     if(it && it.own && typeof it.shelfOrder!=='number') it.shelfOrder=topOrder();
   }else{
@@ -2657,10 +2695,7 @@ function lastNoteAt(it){
 function sortItems(arr){
   return arr.slice().sort(function(a,b){
     if(tab==='notes') return lastNoteAt(b)-lastNoteAt(a);     // 最近書いた順
-    if(manualOrder()){                                         // 蔵書・検討中は自分で並べた順
-      var oa=typeof a.shelfOrder==='number' ? a.shelfOrder : Infinity, ob=typeof b.shelfOrder==='number' ? b.shelfOrder : Infinity;
-      if(oa!==ob) return oa<ob ? -1 : 1;
-    }
+    if(bookSortOn()) return cmpBook(a,b);                      // 書籍は選んだ並び方で
     if(a.status==='sched' && b.status==='sched'){
       if(a.date && b.date && a.date!==b.date) return a.date<b.date ? -1 : 1;
       if(a.date && !b.date) return -1;
@@ -3106,11 +3141,13 @@ function makeCoverEl(it){
   return li;
 }
 
-function appendGroup(area, list, heading){
+function appendGroup(area, list, heading, kind, note){
   if(!list.length) return;
   if(heading){
-    var h=document.createElement('div'); h.className='group-head';
-    h.textContent=heading; area.appendChild(h);
+    var h=document.createElement('div'); h.className='group-head'+(kind ? ' '+kind : '');
+    h.textContent=heading;
+    if(note){ var gn=document.createElement('span'); gn.className='gn'; gn.textContent=note; h.appendChild(gn); }
+    area.appendChild(h);
   }
   var ul=document.createElement('ul'), v=curView();
   if(v==='cover'){
@@ -3142,6 +3179,25 @@ function renderList(){
     var hint=document.createElement('p'); hint.className='drag-hint';
     hint.textContent=(curView()==='cover' ? '表紙' : 'カード')+'を長押しすると、ドラッグで並べ替えられます。押すと記録の画面がひらきます。';
     area.appendChild(hint);
+  }
+  if(bookSortOn() && (ui.bookSort==='kana' || ui.bookSort==='genre')){
+    var groupOf = ui.bookSort==='kana' ? gyouOf : genreGroupOf, groups={}, order=[];
+    list.forEach(function(it){
+      var g=groupOf(it);
+      if(!groups[g.key]){ groups[g.key]={g:g, list:[]}; order.push(g.key); }
+      groups[g.key].list.push(it);
+    });
+    order.sort(function(a,b){ return groups[a].g.order-groups[b].g.order || a.localeCompare(b,'ja'); });
+    order.forEach(function(k){
+      var gr=groups[k];
+      appendGroup(area, gr.list, gr.g.label, ui.bookSort, gr.list.length+'冊');
+    });
+    if(ui.bookSort==='kana' && groups['~']){
+      var nh=document.createElement('p'); nh.className='drag-hint';
+      nh.textContent='読みが分からない本は、本の情報の「書名の読み」を入れると正しい位置に並びます（ISBN のある本は自動で調べます）。';
+      area.appendChild(nh);
+    }
+    return;
   }
   if(tab==='sched'){
     var past=list.filter(function(i){ var n=daysUntil(i.date); return n!==null && n<0; });
@@ -3933,7 +3989,76 @@ function genresOf(it){ return Array.isArray(it.genres) ? it.genres : []; }
 function shelfMode(){ return (ui.domain==='book' && (ui.own==='owned' || ui.own==='wish')) ? ui.own : null; }
 function ownMatch(it){ var m=shelfMode(); return !m || !isBook(it.cat) || it.own===m; }
 /* 自分で並べた順にするのは、蔵書・検討中を「すべて」のタブで見ているとき */
-function manualOrder(){ return !!shelfMode() && tab==='all'; }
+function manualOrder(){ return !!shelfMode() && tab==='all' && ui.bookSort==='manual'; }
+/* 書籍の並び方を使うか（発売予定は日付順、記録ありは書いた順のまま） */
+function bookSortOn(){ return ui.domain==='book' && tab!=='sched' && tab!=='notes'; }
+/* 「登録した順」の日時：蔵書なら蔵書に入れた日時、検討中なら検討中に入れた日時 */
+function addedAt(it){
+  var m=shelfMode();
+  return (m==='owned' ? it.ownedAt : (m==='wish' ? it.wishAt : 0)) || it.created || 0;
+}
+/* 持っているかを変える。蔵書・検討中に入れた日時を残す（登録した順の並びに使う） */
+function setOwnState(it, v){
+  var prev=it.own||'', now=Date.now();
+  if(v) it.own=v; else delete it.own;
+  if(v==='owned' && prev!=='owned') it.ownedAt=now;
+  if(v==='wish' && prev!=='wish') it.wishAt=now;
+  if(v && prev!==v) it.shelfOrder=topOrder();     // 自分で並べた順でも、移した本は先頭に
+}
+/* ---- 五十音順 ---- */
+function toHira(s){ return String(s||'').replace(/[\u30a1-\u30f6]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-0x60); }); }
+function kanaKey(it){
+  var y=it.yomi ? toHira(it.yomi) : '';
+  var t=String(it.title||'').normalize('NFKC');
+  // 読みが無くても、かなや英数字で始まる書名ならそのまま並べられる
+  var base = y || (/^[\u3040-\u30ff\w]/.test(t) ? toHira(t) : '');
+  return base.replace(/[\s・:：.,，、。'"「」『』【】()（）\[\]〔〕\-‐―〜~!！?？]/g,'').toLowerCase();
+}
+var GYOU=[['あ','あいうえおぁぃぅぇぉゔ'],['か','かきくけこがぎぐげごゕゖ'],['さ','さしすせそざじずぜぞ'],['た','たちつてとだぢづでどっ'],
+          ['な','なにぬねの'],['は','はひふへほばびぶべぼぱぴぷぺぽ'],['ま','まみむめも'],['や','やゆよゃゅょ'],
+          ['ら','らりるれろ'],['わ','わゐゑをんゎ']];
+function gyouOf(it){
+  var k=kanaKey(it), c=k.charAt(0);
+  if(!c) return {key:'~', label:'読みが分からない本', order:99};
+  for(var i=0;i<GYOU.length;i++) if(GYOU[i][1].indexOf(c)>-1) return {key:GYOU[i][0], label:GYOU[i][0]+'行', order:i};
+  if(/[0-9]/.test(c)) return {key:'0', label:'0〜9', order:-2};
+  if(/[a-z]/.test(c)) return {key:'a', label:'A〜Z', order:-1};
+  return {key:'~', label:'読みが分からない本', order:99};
+}
+function cmpKana(a,b){
+  var ka=kanaKey(a), kb=kanaKey(b);
+  if(!ka && kb) return 1;
+  if(ka && !kb) return -1;
+  return (ka||a.title).localeCompare(kb||b.title, 'ja', {numeric:true}) || String(a.title).localeCompare(String(b.title),'ja',{numeric:true});
+}
+function cmpBook(a,b){
+  var s=ui.bookSort;
+  if(s==='kana' || s==='genre') return cmpKana(a,b);       // 分野順は、分野の中を五十音順に
+  if(s==='manual'){
+    var oa=typeof a.shelfOrder==='number' ? a.shelfOrder : Infinity, ob=typeof b.shelfOrder==='number' ? b.shelfOrder : Infinity;
+    if(oa!==ob) return oa<ob ? -1 : 1;
+  }
+  var d=addedAt(a)-addedAt(b);
+  return ui.sortDesc ? -d : d;
+}
+/* 分野順：最初のジャンルでまとめ、ジャンルの一覧の順に並べる。ジャンルの無い本は最後 */
+function genreGroupOf(it){
+  var g=genresOf(it)[0];
+  if(!g) return {key:'~', label:'ジャンルなし', order:9999};
+  var i=shelf.genres.indexOf(g);
+  return {key:g, label:g, order: i<0 ? 9000 : i};
+}
+function setSort(v){ ui.bookSort=v; saveUI(); render(); if(v==='kana' || v==='genre') backfillYomi(); }
+$('bookSort').addEventListener('change', function(){ setSort($('bookSort').value); });
+$('sortDir').addEventListener('click', function(){ ui.sortDesc=!ui.sortDesc; saveUI(); render(); });
+function renderSortUI(){
+  $('ownSort').hidden=!bookSortOn();
+  $('bookSort').value=ui.bookSort;
+  // 自分で並べた順は、蔵書・検討中のときだけ選べる
+  $('bookSort').querySelector('[value=manual]').disabled=!shelfMode();
+  $('sortDir').hidden = ui.bookSort!=='added';
+  $('sortDir').textContent = ui.sortDesc ? '新しい順 ↓' : '古い順 ↑';
+}
 function setOwn(v){
   if(ui.own===v) return;
   ui.own=v;
@@ -4044,7 +4169,7 @@ async function fetchOpenBdBook(isbn){
       if(pe) totalPages=parseInt(pe.ExtentValue,10)||null;
     }catch(e){}
     return { title:String(s.title||'').replace(/\.\s*(\d+)$/,' $1'), author:cleanAuthor(s.author), publisher:s.publisher||'',
-             cover:s.cover||'', totalPages:totalPages, price:priceFromOpenBd(data[0]), pub:pubParts(s.pubdate) };
+             cover:s.cover||'', totalPages:totalPages, price:priceFromOpenBd(data[0]), pub:pubParts(s.pubdate), yomi:obdYomi(data[0]) };
   }catch(e){ return null; }
 }
 function cleanNdlName(name){
@@ -4089,7 +4214,8 @@ async function fetchNdlBook(isbn){
   return { title:(values(best,'dc:title')[0]||'').split(' : ')[0], author:values(best,'dc:creator').map(cleanNdlName).join('、'),
            publisher:values(best,'dc:publisher')[0]||'', cover:'', totalPages:pages,
            price: priced ? priceFromNdl(values(priced,'dcndl:price')[0], year(priced)) : null,
-           pub: pubParts(values(best,'dcterms:issued')[0]||'') };
+           pub: pubParts(values(best,'dcterms:issued')[0]||''),
+           yomi: (values(best,'dcndl:titleTranscription')[0]||'').replace(/\s+/g,'') };
 }
 async function fetchGoogleBook(isbn){
   try{
@@ -4146,11 +4272,12 @@ async function fetchBookInfo(isbn, opts){
     m.title=m.title||r.title; m.author=m.author||r.author; m.publisher=m.publisher||r.publisher;
     m.cover=m.cover||r.cover; m.totalPages=m.totalPages||r.totalPages; m.price=m.price||r.price||null;
     if(!m.pub && r.pub && r.pub.label) m.pub=r.pub;
+    if(!m.yomi && r.yomi) m.yomi=r.yomi;
   });
   if(!found) return null;
   return { isbn:isbn, title:m.title||'(タイトル不明)', author:m.author, publisher:m.publisher,
            cover: opts.cover===false ? m.cover : await resolveCover(isbn, m.cover),
-           totalPages:m.totalPages, price:m.price, pub:m.pub };
+           totalPages:m.totalPages, price:m.price, pub:m.pub, yomi:m.yomi||'' };
 }
 
 /* 定価：openBD はまとめて、無かった本だけ国会図書館に1冊ずつ */
@@ -4205,6 +4332,42 @@ async function backfillPrices(){
   }
 }
 
+/* 読みの無い本に、openBD（まとめて）と国会図書館（1冊ずつ・少しずつ）から読みを補う。
+   五十音順の並びに使う。調べた本は端末に控えて、毎回は聞かない */
+var YOMI_CHECK_KEY='shidoku.yomicheck.v1', yomiRunning=false;
+async function backfillYomi(){
+  if(yomiRunning || navigator.onLine===false) return;
+  yomiRunning=true;
+  try{
+    var done={};
+    try{ done=JSON.parse(localStorage.getItem(YOMI_CHECK_KEY))||{}; }catch(e){}
+    var need=items.filter(function(b){ return isBook(b.cat) && !b.yomi && /^97[89]\d{10}$/.test(b.isbn||'') && !done[b.isbn]; });
+    var changed=[], ndl=[];
+    for(var i=0;i<need.length;i+=50){
+      var chunk=need.slice(i,i+50);
+      try{
+        var data=await (await fetchTO(OPENBD+chunk.map(function(b){ return b.isbn; }).join(','))).json();
+        chunk.forEach(function(b,k){
+          var y=data[k] && obdYomi(data[k]);
+          if(y){ var cur=findBookByCode(b.isbn); if(cur && !cur.yomi){ cur.yomi=toHira(y); changed.push(cur); } done[b.isbn]=1; }
+          else ndl.push(b);
+        });
+      }catch(e){}
+    }
+    for(var j=0;j<Math.min(ndl.length, 30);j++){          // 国会図書館へは1回に30冊まで
+      try{
+        var info=await fetchNdlBook(ndl[j].isbn);
+        var cur2=findBookByCode(ndl[j].isbn);
+        if(info && info.yomi && cur2 && !cur2.yomi){ cur2.yomi=toHira(info.yomi); changed.push(cur2); }
+        done[ndl[j].isbn]=1;
+      }catch(e){}
+      await new Promise(function(r){ setTimeout(r, 400); });
+    }
+    try{ localStorage.setItem(YOMI_CHECK_KEY, JSON.stringify(done)); }catch(e){}
+    if(changed.length){ saveSoft(changed); if(ui.bookSort==='kana' || ui.bookSort==='genre') render(); }
+  }finally{ yomiRunning=false; }
+}
+
 /* ---------- 本を1冊つくる ---------- */
 function newBookItem(info, dest, loc, genres){
   var now=Date.now(), code=info.isbn||'';
@@ -4223,7 +4386,11 @@ function newBookItem(info, dest, loc, genres){
     if(n!==null && n>=0){ it.date=info.pub.date; it.status='sched'; }   // 発売前の本は発売予定に
   }
   if(/^97[89]\d{10}$/.test(code)){ it.url='https://www.hanmoto.com/bd/isbn/'+code; it.ref='openbd:'+code; }
-  if(dest){ it.own=dest; if(dest==='owned') it.loc=loc||shelf.locations[0]||''; }
+  if(dest){
+    it.own=dest;
+    if(dest==='owned'){ it.loc=loc||shelf.locations[0]||''; it.ownedAt=now; } else it.wishAt=now;
+  }
+  if(info.yomi) it.yomi=info.yomi;
   if(genres && genres.length) it.genres=genres.slice(0,MAX_GENRES);
   it.shelfOrder=topOrder();
   return it;
@@ -4468,7 +4635,7 @@ function shelfSection(it){
   var seg=h('div','seg wide');
   [['owned','📚 蔵書'],['wish','🛒 検討中'],['','持っていない']].forEach(function(o){
     seg.appendChild(btn(o[1], (it.own||'')===o[0] ? 'on' : '', function(){
-      if(o[0]) it.own=o[0]; else delete it.own;
+      setOwnState(it, o[0]);
       if(it.own==='owned' && !it.loc) it.loc=shelf.locations[0]||'';
       if(it.own!=='owned') delete it.loc;
       if(it.own!=='wish') delete it.inCart;
@@ -4627,6 +4794,7 @@ function renderShelfBar(){
     b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false');
   });
   $('ownSub').hidden=!owned;
+  renderSortUI();
   // 置き場所（蔵書のタブのとき）
   var lc=$('locChips'); lc.textContent=''; lc.hidden=!owned;
   if(owned){
@@ -5070,6 +5238,7 @@ function fromBookshelfBook(b, i){
   if(b.totalPages) it.pages=+b.totalPages;
   if(b.price && b.price.total) it.price=b.price;
   it.own = b.list==='wish' ? 'wish' : 'owned';
+  if(it.own==='owned') it.ownedAt=+b.addedAt||it.created; else it.wishAt=+b.addedAt||it.created;
   if(it.own==='owned' && b.location) it.loc=b.location;
   var g=Array.isArray(b.genres) ? b.genres : (b.genre ? [b.genre] : []);
   if(g.length) it.genres=g.slice(0,MAX_GENRES);
@@ -5097,7 +5266,12 @@ function combineBook(a, b){
   ['author','publisher','isbn','cover','pages','issued','url','ref','official'].forEach(function(k){ if(!a[k] && b[k]) a[k]=b[k]; });
   if(!a.price && b.price) a.price=b.price;
   var rank={owned:2, wish:1};
-  if((rank[b.own]||0)>(rank[a.own]||0)) a.own=b.own;
+  if((rank[b.own]||0)>(rank[a.own]||0)){
+    a.own=b.own;
+    if(b.own==='owned') a.ownedAt=b.ownedAt||Date.now();
+    if(b.own==='wish') a.wishAt=b.wishAt||Date.now();
+  }
+  if(!a.yomi && b.yomi) a.yomi=b.yomi;
   if(a.own==='owned' && !a.loc && b.loc) a.loc=b.loc;
   if(a.own!=='owned') delete a.loc;
   if(a.own==='wish' && b.inCart) a.inCart=true;
@@ -5994,6 +6168,7 @@ if(ui.domain==='book') $('imp-src').value='book', updImpPlaceholder();
 syncStartup();
 handleSharedLink();                       // 友だちから届いた本の共有リンクで開いたとき
 setTimeout(backfillPrices, 3000);         // 同期の受信を待ってから、定価の無い蔵書に定価を補う
+setTimeout(backfillYomi, 6000);           // 五十音順のための読みを補う
 })();
 </script>
 </body>
