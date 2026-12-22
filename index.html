@@ -658,6 +658,28 @@
   .genre-chip{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer;font-family:inherit;color:var(--fg)}
   .genre-chip.on{background:#2b6150;border-color:#2b6150;color:#fff}
   .genre-chip.add{border-style:dashed;color:var(--muted)}
+  /* ジャンルの階層つき選択 */
+  .gpick{display:block}
+  .gsel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line2)}
+  .gsel-none{font-size:12px;color:var(--muted)}
+  .grow-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .grow-row.sub{margin-top:7px;padding:6px 0 0 8px;border-left:2px solid #cfe3d8}
+  .gpath{font-size:11.5px;color:#2b6150;font-weight:700;margin-right:2px}
+  .gnode{display:inline-flex;align-items:stretch;border:1px solid var(--line2);background:var(--panel);border-radius:999px;overflow:hidden}
+  .gnode button{border:none;background:none;font-family:inherit;color:var(--fg);cursor:pointer;font-size:12.5px}
+  .gnode .gname{padding:4px 10px}
+  .gnode .gopen{padding:4px 8px 4px 6px;border-left:1px solid var(--line2);color:#2b6150;font-weight:700;display:inline-flex;align-items:center;gap:2px}
+  .gnode .gopen small{font-size:10px;font-weight:400;color:var(--muted)}
+  .gnode .gopen.empty{color:var(--muted);font-weight:400}
+  .gnode.on{background:#2b6150;border-color:#2b6150}
+  .gnode.on button{color:#fff}
+  .gnode.on .gopen{border-left-color:rgba(255,255,255,.3)}
+  .gnode.on .gopen small{color:#d5e8df}
+  .gnode.under{border-color:#2b6150;background:#eef6f1}
+  .gnode.open{box-shadow:0 0 0 2px #cfe3d8}
+  .mng-hint{font-size:11.5px;color:var(--muted);margin:0 0 6px}
+  .mng-list li.gm .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #newGenreParent{width:auto;flex:0 1 auto;max-width:42%;padding:5px 6px;font-size:16px}
 
   /* 読み取り */
   .scan-viewport{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
@@ -1272,7 +1294,8 @@
     <div class="src-find"><input type="text" id="newLocName" placeholder="新しい置き場所（例：会社）" autocomplete="off"><button type="button" class="btn sm" id="addLocBtn">追加</button></div>
     <p class="h-lead" style="margin-top:16px">🏷 ジャンル</p>
     <ul class="mng-list" id="genreList"></ul>
-    <div class="src-find"><input type="text" id="newGenreName" placeholder="新しいジャンル（例：SF小説）" autocomplete="off"><button type="button" class="btn sm" id="addGenreBtn">追加</button></div>
+    <p class="mng-hint">ジャンルの下にさらにジャンルを作れます（4層まで）。［＋］でその下に作り、親を選ぶとその下の本もまとめて絞り込めます。</p>
+    <div class="src-find"><select id="newGenreParent" aria-label="作る場所"></select><input type="text" id="newGenreName" placeholder="新しいジャンル（例：SF小説）" autocomplete="off"><button type="button" class="btn sm" id="addGenreBtn">追加</button></div>
     <p class="h-lead" style="margin-top:16px">📣 アプリを共有</p>
     <div class="formfoot"><button type="button" class="btn" id="shareAppBtn">🔗 リンクを共有</button><button type="button" class="btn" id="qrBtn">📱 QR コード</button></div>
     <div id="qrArea" class="qr-area" hidden></div>
@@ -2919,7 +2942,7 @@ function makeItemEl(it){
     if(it.own==='wish') chip('🛒 検討中'+(it.inCart?'・カート':''), 'badge wish');
     if(it.ku && it.ku.status==='yes') chip('KU', 'badge ku');
     if(it.own==='wish' && it.price && it.price.total) chip(yen(it.price.total), 'badge price');
-    genresOf(it).forEach(function(g){ chip('🏷 '+g, 'badge genre', true); });
+    genresOf(it).forEach(function(g){ chip('🏷 '+gLeaf(g), 'badge genre', true); });
     if(it.reserved) chip('🧾 予約済み'+(it.shop?'（'+it.shop+'）':''), 'badge resv');
     if(it.author) chip('✍ '+it.author);
     if(it.publisher) chip(it.publisher+(it.issued?' '+it.issued:''), null, true);
@@ -4014,7 +4037,7 @@ function saveDraft(){
    本（cat:'book'）に次の項目を足して、蔵書・検討中としても扱う。
      own        'owned'（蔵書）| 'wish'（買うか検討中）| なし（持っていない）
      loc        置き場所（蔵書のとき）
-     genres     ジャンル（3つまで）
+     genres     ジャンル（3つまで）。階層は「自然科学 › 生物学 › 動物行動学」のように › でつないだ道筋で持つ（4層まで）
      price      定価 {total, base, source:'openbd'|'ndl'|'manual', asOf}
      logs       読書の記録 [{page, date}]（何ページまで読んだか）
      ku         Kindle Unlimited の確認 {status:'yes'|'no', at}
@@ -4024,10 +4047,11 @@ function saveDraft(){
    置き場所とジャンルの一覧は shelf に持ち、端末間で同期する。
    ================================================================ */
 var SHELFKEY = 'shidoku.shelf.v1';
+var GSEP=' › ', MAX_GENRE_DEPTH=4;   // ジャンルの階層の区切りと深さ（shelf を読む前に要る）
 var shelf = (function(){
   try{
     var o=JSON.parse(localStorage.getItem(SHELFKEY)||'null');
-    if(o && Array.isArray(o.locations)) return { locations:o.locations, genres:Array.isArray(o.genres)?o.genres:[], u:+o.u||0 };
+    if(o && Array.isArray(o.locations)) return { locations:o.locations, genres:fixGenreTree(Array.isArray(o.genres)?o.genres:[]), u:+o.u||0 };
   }catch(e){}
   return { locations:['自宅'], genres:[], u:0 };
 })();
@@ -4037,11 +4061,71 @@ function saveShelf(fromSync){
   if(!fromSync) syncSoon();
 }
 var shelfView = { loc:'all', read:'all', genre:'all', ku:false };
+/* 本が使っているのに一覧に無いジャンル（とその親）は、起動時に一覧へ足しておく（保存はしない） */
+(function(){
+  var used=[]; items.forEach(function(b){ (Array.isArray(b.genres)?b.genres:[]).forEach(function(g){ used.push(g); }); });
+  shelf.genres=fixGenreTree(shelf.genres.concat(used));
+})();
 var MAX_GENRES = 3;
 var APP_URL = SITE_URL();
 function SITE_URL(){ return 'https://kuru77.github.io/shidokuroku/'; }
 
 function genresOf(it){ return Array.isArray(it.genres) ? it.genres : []; }
+
+/* ---------- ジャンルの階層（4層まで） ----------
+   shelf.genres は各ジャンルの道筋（"自然科学 › 生物学"）を平らに並べたもの。
+   兄弟どうしの順番は、この配列の中での前後で決まる。親は子より先になくてもよい（足りない親は補う）。
+   本の genres にも道筋をそのまま入れる。子を選んでいれば、その親にも入っているとみなす。 */
+function gParts(p){ return String(p).split(GSEP); }
+function gDepth(p){ return gParts(p).length; }                     // 1〜4
+function gLeaf(p){ var a=gParts(p); return a[a.length-1]; }
+function gParent(p){ var a=gParts(p); a.pop(); return a.join(GSEP); }   // いちばん上なら ''
+function gUnder(p, anc){ return p===anc || String(p).indexOf(anc+GSEP)===0; }
+function gAncestors(p){ var a=gParts(p), out=[]; for(var i=1;i<a.length;i++) out.push(a.slice(0,i).join(GSEP)); return out; }
+function cleanGenreName(n){ return String(n||'').replace(/›/g,'').replace(/\s+/g,' ').trim(); }
+/* 足りない親を補い、空や重複を除く（並びはなるべく保つ） */
+function fixGenreTree(arr){
+  var out=[];
+  (arr||[]).forEach(function(p){
+    if(typeof p!=='string') return;
+    p=gParts(p).map(function(x){ return x.trim(); }).filter(Boolean).join(GSEP);
+    if(!p) return;
+    gAncestors(p).concat([p]).forEach(function(q){ if(out.indexOf(q)<0) out.push(q); });
+  });
+  return out;
+}
+function genreChildren(parent){
+  return shelf.genres.filter(function(g){ return gParent(g)===parent; });
+}
+/* 木の順（親のすぐあとに子）で並べた一覧 [{path, depth}] */
+function genreTree(){
+  var out=[];
+  (function walk(parent){
+    genreChildren(parent).forEach(function(g){ out.push({path:g, depth:gDepth(g)}); walk(g); });
+  })('');
+  return out;
+}
+function genreLabel(p){ return gParts(p).join(GSEP); }
+/* この本がジャンル g（とその下）に入っているか */
+function inGenre(it, g){ return genresOf(it).some(function(x){ return gUnder(x, g); }); }
+/* ジャンルの名前を変える／消すときに、shelf と本と絞り込みの道筋をまとめて書き換える。
+   collapse のとき（削除）は、from とその下をすべて to（親。無ければ外す）にまとめる */
+function remapGenre(from, to, collapse){
+  var map=function(x){ return gUnder(x, from) ? (to ? (collapse ? to : to+x.slice(from.length)) : null) : x; };
+  shelf.genres=fixGenreTree(shelf.genres.map(map).filter(function(x){ return x; }));
+  items.forEach(function(b){
+    if(!genresOf(b).some(function(x){ return gUnder(x, from); })) return;
+    var next=[];
+    b.genres.forEach(function(x){ var y=map(x); if(y && next.indexOf(y)<0) next.push(y); });
+    next=pruneGenreSel(next);
+    if(next.length) b.genres=next; else delete b.genres;
+  });
+  if(shelfView.genre!=='all' && shelfView.genre!=='none' && gUnder(shelfView.genre, from)) shelfView.genre=map(shelfView.genre)||'all';
+}
+/* 選んだジャンルの中で、子を選んでいる親は外す（子を選べば親にも入るので） */
+function pruneGenreSel(sel){
+  return sel.filter(function(x){ return !sel.some(function(y){ return y!==x && gUnder(y, x); }); });
+}
 /* 書籍で「蔵書」「検討中」を選んでいるとき、その値（'owned' / 'wish'）。それ以外は null */
 function shelfMode(){ return (ui.domain==='book' && (ui.own==='owned' || ui.own==='wish')) ? ui.own : null; }
 function ownMatch(it){ var m=shelfMode(); return !m || !isBook(it.cat) || it.own===m; }
@@ -4098,12 +4182,13 @@ function cmpBook(a,b){
   var d=addedAt(a)-addedAt(b);
   return ui.sortDesc ? -d : d;
 }
-/* 分野順：最初のジャンルでまとめ、ジャンルの一覧の順に並べる。ジャンルの無い本は最後 */
+/* 分野順：最初のジャンルでまとめ、ジャンルの木の順（親のすぐあとに子）に並べる。ジャンルの無い本は最後 */
 function genreGroupOf(it){
   var g=genresOf(it)[0];
-  if(!g) return {key:'~', label:'ジャンルなし', order:9999};
-  var i=shelf.genres.indexOf(g);
-  return {key:g, label:g, order: i<0 ? 9000 : i};
+  if(!g) return {key:'~', label:'ジャンルなし', order:99999};
+  var t=genreTree(), i=-1;
+  for(var k=0;k<t.length;k++) if(t[k].path===g){ i=k; break; }
+  return {key:g, label:genreLabel(g), order: i<0 ? 90000 : i};
 }
 function setSort(v){ ui.bookSort=v; saveUI(); render(); if(v==='kana' || v==='genre') backfillYomi(); }
 $('bookSort').addEventListener('change', function(){ setSort($('bookSort').value); });
@@ -4448,7 +4533,7 @@ function newBookItem(info, dest, loc, genres){
     if(dest==='owned'){ it.loc=loc||shelf.locations[0]||''; it.ownedAt=now; } else it.wishAt=now;
   }
   if(info.yomi) it.yomi=info.yomi;
-  if(genres && genres.length) it.genres=genres.slice(0,MAX_GENRES);
+  if(genres && genres.length) it.genres=pruneGenreSel(genres).slice(0,MAX_GENRES);
   it.shelfOrder=topOrder();
   return it;
 }
@@ -4642,26 +4727,67 @@ function addPending(){
   if(!info.price && pendingDest) setTimeout(backfillPrices, 500);
 }
 
-/* ---------- ジャンルの選択（3つまで） ---------- */
+/* ---------- ジャンルの選択（3つまで・4層まで） ----------
+   上に選んだジャンル、下にジャンルの段。［›］で下の段をひらき、名前を押すと選ぶ／外す。
+   ひらいている道筋は box ごとに覚える（選び直しても閉じない） */
 function renderGenreChips(box, selected, onChange){
-  var change=function(next){ onChange(next); renderGenreChips(box, next, onChange); };
+  var change=function(next){ next=pruneGenreSel(next); onChange(next); renderGenreChips(box, next, onChange); };
+  var redraw=function(){ renderGenreChips(box, selected, onChange); };
+  if(box._gOpen && shelf.genres.indexOf(box._gOpen)<0) box._gOpen='';
+  if(box._gOpen==null){
+    // はじめは、選んでいるジャンルの親までひらいておく
+    var first=selected[0];
+    box._gOpen = first && gDepth(first)>1 ? gParent(first) : '';
+  }
+  var open=box._gOpen;
   box.textContent='';
-  shelf.genres.forEach(function(g){
-    var on=selected.indexOf(g)>-1;
-    box.appendChild(btn((on?'✓ ':'')+g, 'genre-chip'+(on?' on':''), function(){
-      if(on) change(selected.filter(function(x){ return x!==g; }));
-      else if(selected.length>=MAX_GENRES) alert('ジャンルは1冊につき'+MAX_GENRES+'つまで選べます。ほかのジャンルを外してから選んでください。');
-      else change(selected.concat([g]));
-    }));
+  box.classList.add('gpick');
+  // 選んでいるジャンル
+  var top=h('div','gsel');
+  if(!selected.length) top.appendChild(h('span','gsel-none','まだ選んでいません'));
+  selected.forEach(function(g){
+    var c=btn(genreLabel(g)+' ✕', 'genre-chip on', function(){ change(selected.filter(function(x){ return x!==g; })); }, 'このジャンルを外す');
+    top.appendChild(c);
   });
-  box.appendChild(btn('＋ 新しいジャンル', 'genre-chip add', function(){
-    var name=(prompt('新しいジャンルの名前')||'').trim();
-    if(!name) return;
-    if(shelf.genres.indexOf(name)<0){ shelf.genres.push(name); saveShelf(); }
-    if(selected.indexOf(name)<0 && selected.length<MAX_GENRES) change(selected.concat([name]));
-    else renderGenreChips(box, selected, onChange);
+  box.appendChild(top);
+  var pick=function(g){
+    if(selected.indexOf(g)>-1){ change(selected.filter(function(x){ return x!==g; })); return; }
+    // 親か子をすでに選んでいれば入れかえる（子を選べば親にも入る）
+    var rest=selected.filter(function(x){ return !gUnder(x, g) && !gUnder(g, x); });
+    if(rest.length>=MAX_GENRES){ alert('ジャンルは1冊につき'+MAX_GENRES+'つまで選べます。ほかのジャンルを外してから選んでください。'); return; }
+    change(rest.concat([g]));
+  };
+  var addUnder=function(parent){
+    var name=cleanGenreName(prompt(parent ? '「'+genreLabel(parent)+'」の下に作るジャンルの名前' : '新しいジャンルの名前'));
+    if(!name){ redraw(); return; }
+    var path=parent ? parent+GSEP+name : name;
+    if(shelf.genres.indexOf(path)<0){ shelf.genres.push(path); saveShelf(); }
     renderShelfBar();
-  }));
+    if(selected.indexOf(path)<0) pick(path); else redraw();
+  };
+  // 段：いちばん上と、ひらいている道筋の各段
+  var levels=[''].concat(open ? gAncestors(open).concat([open]) : []);
+  levels.forEach(function(parent, li){
+    var row=h('div','grow-row'+(li?' sub':''));
+    if(li){ row.style.marginLeft=(li*12)+'px'; row.appendChild(h('span','gpath', gLeaf(parent)+' ›')); }
+    genreChildren(parent).forEach(function(g){
+      var on=selected.indexOf(g)>-1, under=!on && selected.some(function(x){ return gUnder(x, g); });
+      var kids=genreChildren(g).length, isOpen=(levels[li+1]===g);
+      var wrap=h('span','gnode'+(on?' on':'')+(under?' under':'')+(isOpen?' open':''));
+      wrap.appendChild(btn((on?'✓ ':'')+gLeaf(g), 'gname', function(){ pick(g); }, on?'外す':'選ぶ'));
+      if(kids || gDepth(g)<MAX_GENRE_DEPTH){
+        // ›：下の段をひらく（まだ下が無ければ、ひらいた段の［＋ 追加］で作れる）
+        var ob=btn(isOpen?'‹':'›', 'gopen'+(kids?'':' empty'), function(){
+          box._gOpen = isOpen ? parent : g; redraw();
+        }, isOpen ? '閉じる' : (kids ? '下のジャンル（'+kids+'）をひらく' : '下にジャンルを作る'));
+        if(kids) ob.appendChild(h('small',null,String(kids)));
+        wrap.appendChild(ob);
+      }
+      row.appendChild(wrap);
+    });
+    row.appendChild(btn(li ? '＋ 追加' : '＋ 新しいジャンル', 'genre-chip add', function(){ addUnder(parent); }, li ? '「'+gLeaf(parent)+'」の下にジャンルを作る' : 'いちばん上にジャンルを作る'));
+    box.appendChild(row);
+  });
 }
 
 /* ================= 記録シートの「蔵書」欄 ================= */
@@ -4870,7 +4996,10 @@ function renderShelfBar(){
   [].forEach.call(document.querySelectorAll('#readSeg button'), function(b){ b.classList.toggle('on', b.dataset.r===shelfView.read); });
   var gs=$('genreFilter'); gs.textContent='';
   gs.appendChild(new Option('全ジャンル','all'));
-  shelf.genres.forEach(function(g){ gs.appendChild(new Option(g,g)); });
+  genreTree().forEach(function(t){
+    // 下の層ほど字下げ（select の中では空白で見せる）
+    gs.appendChild(new Option(new Array(t.depth).join('\u3000')+(t.depth>1?'└ ':'')+gLeaf(t.path), t.path));
+  });
   gs.appendChild(new Option('ジャンルなし','none'));
   if(![].some.call(gs.options, function(o){ return o.value===shelfView.genre; })) shelfView.genre='all';
   gs.value=shelfView.genre;
@@ -4884,7 +5013,7 @@ function shelfFilter(it){
   }
   var g=genresOf(it);
   if(shelfView.genre==='none'){ if(g.length) return false; }
-  else if(shelfView.genre!=='all' && g.indexOf(shelfView.genre)<0) return false;
+  else if(shelfView.genre!=='all' && !inGenre(it, shelfView.genre)) return false;   // 親を選べば、その下のジャンルの本も出す
   if(shelfView.ku && !(it.ku && it.ku.status==='yes')) return false;
   return true;
 }
@@ -5082,6 +5211,7 @@ function renderKuList(){
 /* ================= 置き場所・ジャンルの管理 ================= */
 function moveIn(arr, i, d){ var j=i+d; if(j<0||j>=arr.length) return; var t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
 function renderManageList(kind){
+  if(kind==='genre') return renderGenreManage();
   var arr = kind==='loc' ? shelf.locations : shelf.genres;
   var ul=$(kind==='loc' ? 'locList' : 'genreList');
   ul.textContent='';
@@ -5121,13 +5251,77 @@ function renderManageList(kind){
     ul.appendChild(li);
   });
 }
+/* ジャンルは木で見せる。↑↓は同じ親の中で入れかえ、＋で下に作る、削除は下のジャンルごと */
+function renderGenreManage(){
+  var ul=$('genreList'); ul.textContent='';
+  var t=genreTree();
+  if(!t.length){ ul.appendChild(h('li', null, 'まだありません')); }
+  var redo=function(){ saveShelf(); save(); render(); renderGenreManage(); fillGenreParent(); };
+  t.forEach(function(n){
+    var g=n.path, sibs=genreChildren(gParent(g)), si=sibs.indexOf(g);
+    var count=items.filter(function(b){ return inGenre(b, g); }).length;
+    var li=h('li','gm d'+n.depth);
+    li.style.paddingLeft=((n.depth-1)*12)+'px';
+    var nm=h('span','nm', (n.depth>1?'└ ':'')+gLeaf(g)+' '); nm.appendChild(h('small', null, '（'+count+'冊）')); li.appendChild(nm);
+    var swap=function(d){
+      var j=si+d; if(j<0||j>=sibs.length) return;
+      var ia=shelf.genres.indexOf(g), ib=shelf.genres.indexOf(sibs[j]);
+      shelf.genres[ia]=sibs[j]; shelf.genres[ib]=g; redo();
+    };
+    var up=btn('↑','btn sm ghost', function(){ swap(-1); }); up.disabled=si===0; li.appendChild(up);
+    var dn=btn('↓','btn sm ghost', function(){ swap(1); }); dn.disabled=si===sibs.length-1; li.appendChild(dn);
+    var add=btn('＋','btn sm ghost', function(){
+      var name=cleanGenreName(prompt('「'+genreLabel(g)+'」の下に作るジャンルの名前'));
+      if(!name) return;
+      var path=g+GSEP+name;
+      if(shelf.genres.indexOf(path)>-1){ alert('同じ名前があります。'); return; }
+      shelf.genres.push(path); redo();
+    }, n.depth<MAX_GENRE_DEPTH ? '下にジャンルを作る' : '4層目の下には作れません');
+    add.disabled=n.depth>=MAX_GENRE_DEPTH; li.appendChild(add);
+    li.appendChild(btn('変更','btn sm ghost', function(){
+      var nn=cleanGenreName(prompt('新しい名前', gLeaf(g)));
+      if(!nn || nn===gLeaf(g)) return;
+      var par=gParent(g), to=par ? par+GSEP+nn : nn;
+      if(shelf.genres.indexOf(to)>-1){ alert('同じ名前があります。'); return; }
+      // 並びの位置を保つ：自分と下のジャンルをその場で書き換える
+      shelf.genres=shelf.genres.map(function(x){ return gUnder(x, g) ? to+x.slice(g.length) : x; });
+      remapGenre(g, to); redo();
+    }));
+    li.appendChild(btn('削除','btn sm ghost danger', function(){
+      var kids=shelf.genres.filter(function(x){ return x!==g && gUnder(x, g); }).length;
+      var par=gParent(g);
+      var msg='「'+genreLabel(g)+'」を削除しますか？';
+      if(kids) msg+='\n下のジャンル（'+kids+'個）も一緒に消えます。';
+      if(count) msg+='\n'+count+'冊は'+(par ? '「'+genreLabel(par)+'」に移ります。' : 'このジャンルから外れます。')+'本は消えません。';
+      if(!confirm(msg)) return;
+      remapGenre(g, par||null, true); redo();
+    }));
+    ul.appendChild(li);
+  });
+}
+/* 新しいジャンルを作る場所（親）の選択肢 */
+function fillGenreParent(){
+  var sel=$('newGenreParent'); if(!sel) return;
+  var cur=sel.value; sel.textContent='';
+  sel.appendChild(new Option('いちばん上に', ''));
+  genreTree().forEach(function(t){
+    if(t.depth>=MAX_GENRE_DEPTH) return;
+    sel.appendChild(new Option(new Array(t.depth).join('\u3000')+gLeaf(t.path)+' の下に', t.path));
+  });
+  sel.value=[].some.call(sel.options, function(o){ return o.value===cur; }) ? cur : '';
+}
 function addManaged(kind){
   var inp=$(kind==='loc' ? 'newLocName' : 'newGenreName'), name=inp.value.trim();
   var arr = kind==='loc' ? shelf.locations : shelf.genres;
-  if(!name) return;
+  if(kind==='genre'){
+    name=cleanGenreName(name);
+    var par=$('newGenreParent').value;
+    if(par) name=par+GSEP+name;
+  }
+  if(!name || /› $/.test(name)) return;
   if(arr.indexOf(name)>-1){ alert('同じ名前があります。'); return; }
   arr.push(name); inp.value='';
-  saveShelf(); render(); renderManageList(kind);
+  saveShelf(); render(); renderManageList(kind); if(kind==='genre') fillGenreParent();
 }
 
 /* ================= 本の共有（1冊ずつ友だちへ） ================= */
@@ -5227,7 +5421,7 @@ $('imp-scan').addEventListener('click', openScanner);
 $('cartFab').addEventListener('click', function(){ renderCart(); showModal('cartModal'); });
 $('refreshBtn').addEventListener('click', function(){ kuIds=null; renderRefresh(); showModal('refreshModal'); });
 $('refreshRunBtn').addEventListener('click', runRefresh);
-$('shelfManageBtn').addEventListener('click', function(){ renderManageList('loc'); renderManageList('genre'); showModal('shelfModal'); });
+$('shelfManageBtn').addEventListener('click', function(){ renderManageList('loc'); renderManageList('genre'); fillGenreParent(); showModal('shelfModal'); });
 $('addLocBtn').addEventListener('click', function(){ addManaged('loc'); });
 $('addGenreBtn').addEventListener('click', function(){ addManaged('genre'); });
 $('newLocName').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); addManaged('loc'); } });
@@ -5334,7 +5528,7 @@ function combineBook(a, b){
   if(a.own!=='owned') delete a.loc;
   if(a.own==='wish' && b.inCart) a.inCart=true;
   if(a.own!=='wish') delete a.inCart;
-  var g=genresOf(a).slice(); unionPush(g, genresOf(b)); if(g.length) a.genres=g.slice(0,MAX_GENRES);
+  var g=genresOf(a).slice(); unionPush(g, genresOf(b)); g=pruneGenreSel(g); if(g.length) a.genres=g.slice(0,MAX_GENRES);
   var logs=(a.logs||[]).slice(), key={};
   logs.forEach(function(l){ key[l.page+'|'+l.date]=1; });
   (b.logs||[]).forEach(function(l){ if(!key[l.page+'|'+l.date]){ logs.push(l); key[l.page+'|'+l.date]=1; } });
@@ -5384,6 +5578,7 @@ function importParsed(p){
   }
   unionPush(shelf.genres, p.genres);
   items.forEach(function(b){ if(b.own==='owned' && b.loc) unionPush(shelf.locations, [b.loc]); unionPush(shelf.genres, genresOf(b)); });
+  shelf.genres=fixGenreTree(shelf.genres);
   if(p.services && !myServices.length){ myServices=p.services.slice(); saveServices(); renderSvcPicker(); }
   saveShelf();
   save(); render();
@@ -6013,6 +6208,7 @@ function mergeState(a, b){
     if(r.own==='owned' && r.loc) unionPush(sh.locations, [r.loc]);
     unionPush(sh.genres, genresOf(r));
   });
+  sh.genres=fixGenreTree(sh.genres);   // 子だけ残って親が無い、を防ぐ
   if(!sh.locations.length) sh.locations=(sOld.locations||[]).slice();
   if(!sh.locations.length) sh.locations=['自宅'];
   return {
