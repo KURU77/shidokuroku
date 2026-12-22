@@ -342,6 +342,9 @@
   .src-find{display:flex;gap:6px;margin-bottom:8px}
   .src-find input{flex:1}
   .src-res{display:flex;flex-direction:column;gap:5px;margin:-2px 0 9px;max-height:230px;overflow-y:auto}
+  .imp-else{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .imp-else .ie-lb{font-size:11.5px;color:var(--muted);margin-right:2px}
+  .imp-else a{text-decoration:none}
   .src-res .res{padding:6px 8px}
   .link-hint{font-size:11.5px;color:#7a5512;margin:-3px 0 8px}
   .fhint{font-size:11.5px;color:var(--muted);margin:-2px 0 8px}
@@ -959,6 +962,8 @@
             <td><code>https://ja.wikipedia.org/wiki/君の名は。</code></td></tr>
         <tr><th>Wikidata</th>
             <td><code>https://www.wikidata.org/wiki/Q21697406</code><br><code>Q21697406</code></td></tr>
+        <tr><th>Bangumi</th>
+            <td><code>https://bgm.tv/subject/657284</code></td></tr>
         <tr><th>本の ISBN</th>
             <td><code>9784167158057</code>　<code>978-4-16-715805-7</code>
                 <span class="h-note">本の裏表紙のバーコードの上にある 978 から始まる13桁（古い本は10桁）</span></td></tr>
@@ -969,6 +974,8 @@
       <p class="h-note">
         上記以外の URL（公式サイト、Filmarks、YouTube など）を貼っても読み込めません。
         その場合はタイトルで検索してください。<br>
+        アニメ・映画・番組の検索は AniList・Wikipedia・Wikidata・Bangumi・国立映画アーカイブ（ジャパンサーチ）を同時に使います。原作の本や漫画の記事の中に書かれている映画やドラマも拾います。
+        同じ題名の作品が多いときは「日本のいちばん長い日 2015」のように公開年を足すと、その年のものが上に来ます。<br>
         本の検索は CiNii Books（大学図書館）・国立国会図書館サーチ・openBD・Google Books を使います。
         発売前の新刊は書名では出てこないことがあるので、出版社のページなどで ISBN を調べて貼ってください。
       </p>
@@ -999,8 +1006,8 @@
     <input type="text" id="imp-q" placeholder="例：葬送のフリーレン ／ https://anilist.co/anime/154587" autocomplete="off">
     <select id="imp-src" title="検索先">
       <option value="auto">アニメ・映画・番組</option>
-      <option value="anime">アニメだけ (AniList)</option>
-      <option value="wiki">映画・番組だけ (Wikipedia)</option>
+      <option value="anime">アニメだけ</option>
+      <option value="wiki">映画・番組だけ</option>
       <option value="book">📖 本 (書名・ISBN)</option>
     </select>
     <button class="btn primary" id="imp-go">取り込む</button>
@@ -1008,6 +1015,7 @@
   </div>
   <div id="impStatus"></div>
   <div class="results" id="impResults"></div>
+  <div class="imp-else" id="impElse" hidden></div>
 </section>
 
 <!-- ============ 入力フォーム（手入力・編集）。はじめは閉じておく ============ -->
@@ -1185,7 +1193,7 @@
      target="_blank" rel="noopener" download="視読録_使い方ガイド.pdf"><b>📄 使い方ガイド（PDF）</b></a><br>
   データはこのブラウザの中（同期を使うなら、あなたの Google ドライブにも）に保存されます。バックアップは「データ」の「書き出し」から。<br>
   取り込み元：<a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> ／
-  <a href="https://ja.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>・<a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> ／
+  <a href="https://ja.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>・<a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>・<a href="https://bgm.tv" target="_blank" rel="noopener">Bangumi</a>・<a href="https://jpsearch.go.jp" target="_blank" rel="noopener">ジャパンサーチ</a> ／
   本：<a href="https://ci.nii.ac.jp/books/" target="_blank" rel="noopener">CiNii Books</a>・<a href="https://ndlsearch.ndl.go.jp/" target="_blank" rel="noopener">国立国会図書館サーチ</a>・<a href="https://openbd.jp/" target="_blank" rel="noopener">openBD</a>・<a href="https://books.google.co.jp/" target="_blank" rel="noopener">Google Books</a>・<a href="https://openlibrary.org/" target="_blank" rel="noopener">Open Library</a><br>
   <a href="privacy.html">プライバシーポリシー</a>
 </footer>
@@ -1598,7 +1606,8 @@ function countdownText(n, cat){
    - AniList GraphQL : アニメ。日本語タイトル・話数・放送開始日、
                        PREQUEL/SEQUEL を辿って「全何期／これは何期目」を判定
    - ja.wikipedia + Wikidata : 映画・テレビ番組。公開日(日本)・上映時間・監督・放送局
-   どちらも APIキー不要・CORS 対応なので、静的ページのまま動く
+   - Bangumi (bgm.tv) : 映画・ドラマ・アニメ。記事の無い新作や、同じ題名の別の年の作品に強い
+   どれも APIキー不要・CORS 対応なので、静的ページのまま動く
    ================================================================ */
 
 var AL_URL = 'https://graphql.anilist.co';
@@ -1661,7 +1670,7 @@ var SERVICES = [
 ];
 
 function alSearch(term){
-  var q = 'query($s:String){Page(perPage:8){media(search:$s,type:ANIME,sort:SEARCH_MATCH){'+AL_FIELDS+'}}}';
+  var q = 'query($s:String){Page(perPage:12){media(search:$s,type:ANIME,sort:SEARCH_MATCH){'+AL_FIELDS+'}}}';
   return alQuery(q, {s:term}).then(function(d){
     return (d.Page.media||[]).map(function(m){ alCache[m.id]=m; return toResultAL(m); });
   });
@@ -1701,9 +1710,10 @@ function toResultAL(m){
   return {
     src:'anilist', srcLabel:'AniList', id:m.id,
     official: official, links: streams,
-    title: alTitle(m),
+    title: alTitle(m), aliases: [m.title.romaji, m.title.english].filter(Boolean),
     cat: (m.format==='MOVIE') ? 'movie' : 'anime',
-    format: m.format,
+    format: m.format, airing: m.status==='RELEASING',
+    kind: {MOVIE:'劇場版アニメ', TV:'TVアニメ', TV_SHORT:'短編アニメ', ONA:'配信アニメ', OVA:'OVA', SPECIAL:'特別編'}[m.format] || 'アニメ',
     year: sd && sd.year,
     date: (sd && sd.year && sd.month) ?
       sd.year+'-'+String(sd.month).padStart(2,'0')+'-'+String(sd.day||1).padStart(2,'0') : '',
@@ -1759,11 +1769,31 @@ var TVSHOW_TYPES = {
 };
 var Q_JAPAN = 'Q17';
 
-function jsonp(url){
+/* Wikipedia・Wikidata には1分あたりの回数制限があり、超えると 429 と「あと何秒待て」が返る。
+   同じ問い合わせは使い回し、同時に3本まで。断られたら、解けるまでは呼ばずにすぐ諦める（ほかの取得先の結果は出せるため） */
+var wmCache={}, wmKeys=[], wmWait=[], wmBusy=0, wmUntil=0;
+function wmNext(){
+  while(wmBusy<3 && wmWait.length){ wmBusy++; wmWait.shift()(); }
+}
+function wmFetch(url){
+  if(Date.now()<wmUntil) return Promise.reject(new Error('回数制限'));
   return fetch(url).then(function(r){
+    if(r.status===429){
+      wmUntil=Date.now()+Math.min(120, Math.max(5, +r.headers.get('retry-after')||30))*1000;
+      throw new Error('回数制限');
+    }
     if(!r.ok) throw new Error('HTTP '+r.status);
     return r.json();
   });
+}
+function jsonp(url){
+  if(wmCache[url]) return wmCache[url];
+  var p=new Promise(function(ok){ wmWait.push(ok); wmNext(); }).then(function(){ return wmFetch(url); });
+  var done=function(){ wmBusy--; wmNext(); };
+  p.then(done, function(){ done(); delete wmCache[url]; });
+  wmCache[url]=p; wmKeys.push(url);
+  if(wmKeys.length>80) delete wmCache[wmKeys.shift()];
+  return p;
 }
 /* --- 記事さがし ---
    本文検索(list=search)だけだと、「国宝」「あんぱん」のような短い題名は
@@ -1773,32 +1803,30 @@ function jsonp(url){
 function wpList(url, pick){
   return jsonp(url).then(pick).catch(function(){ return null; });
 }
-function wpFindTitles(term){
-  var q = encodeURIComponent(term);
+/* 記事を探すのと、冒頭文・Q番号・転送元を取るのを、1回の問い合わせで済ませる（回数制限を避けるため） */
+function wpGen(gen, limit){
+  return jsonp(WP_API+'?action=query&'+gen+'&redirects=1&prop=pageprops|extracts&exintro=1&explaintext=1&exchars=320&exlimit=max'+
+               '&ppprop=wikibase_item&format=json&formatversion=2&origin=*').then(function(j){
+    return wpPages(j, {}).slice(0, limit);
+  }).catch(function(){ return null; });
+}
+function wpFind(term){
+  var q=encodeURIComponent(term);
   return Promise.all([
-    // タイトルの前方一致 —「国宝」→「国宝 (映画)」を拾う
-    wpList(WP_API+'?action=query&list=prefixsearch&pssearch='+q+
-           '&pslimit=10&format=json&origin=*',
-           function(j){ return ((j.query&&j.query.prefixsearch)||[]).map(function(x){ return x.title; }); }),
-    // タイトルに含まれるもの
-    wpList(WP_API+'?action=query&list=search&srsearch='+encodeURIComponent('intitle:'+term)+
-           '&srlimit=10&srnamespace=0&format=json&origin=*',
-           function(j){ return ((j.query&&j.query.search)||[]).map(function(x){ return x.title; }); }),
-    // 最後に本文検索
-    wpList(WP_API+'?action=query&list=search&srsearch='+q+
-           '&srlimit=8&srnamespace=0&format=json&origin=*',
-           function(j){ return ((j.query&&j.query.search)||[]).map(function(x){ return x.title; }); })
+    // 題名の前方一致 —「国宝」→「国宝 (映画)」、転送「開戦前夜」も拾う
+    wpGen('generator=prefixsearch&gpslimit=10&gpssearch='+q, 10),
+    // 本文もふくめた検索（題名に含まれるものが上に来る）
+    wpGen('generator=search&gsrnamespace=0&gsrlimit=10&gsrsearch='+q, 10)
   ]).then(function(lists){
-    // 3つとも失敗したときは「0件」ではなく通信不良として扱う
     if(lists.every(function(l){ return l===null; })) throw new Error('通信できませんでした');
     var seen={}, out=[];
     lists.forEach(function(l){
-      (l||[]).forEach(function(t){
-        if(!t || seen[t] || /一覧$|の登場人物|エピソード一覧/.test(t)) return;
-        seen[t]=1; out.push(t);
+      (l||[]).forEach(function(p){
+        if(seen[p.title] || /一覧$|の登場人物|エピソード一覧/.test(p.title)) return;
+        seen[p.title]=1; out.push(p);
       });
     });
-    return out.slice(0, 14);
+    return out;
   });
 }
 
@@ -1810,14 +1838,23 @@ function wpResolve(titles){
           '&titles='+encodeURIComponent(titles.join('|'))+
           '&format=json&formatversion=2&origin=*';
   return jsonp(u).then(function(j){
-    var pages=(j.query&&j.query.pages)||[];
     var order={};
     titles.forEach(function(t,i){ order[t]=i; });
-    return pages.filter(function(p){ return !p.missing; }).map(function(p){
-      return {title:p.title, qid:(p.pageprops&&p.pageprops.wikibase_item)||'',
-              lead:(p.extract||''), rank:(order[p.title]===undefined ? 99 : order[p.title])};
-    }).sort(function(a,b){ return a.rank-b.rank; });
+    return wpPages(j, order);
   });
+}
+function wpPages(j, order){
+  var pages=(j.query&&j.query.pages)||[], from={};
+  // 転送（開戦前夜 → 昭和16年夏の敗戦#映画）は、元の名前と節も覚えておく
+  ((j.query&&j.query.redirects)||[]).forEach(function(r){
+    if(order[r.to]===undefined || order[r.from]<order[r.to]) order[r.to]=order[r.from];
+    if(!from[r.to] || (r.tofragment && !from[r.to].tofragment)) from[r.to]=r;
+  });
+  return pages.filter(function(p){ return !p.missing; }).map(function(p){
+    var f=from[p.title]||{};
+    return {title:p.title, qid:(p.pageprops&&p.pageprops.wikibase_item)||'', from:f.from||'', frag:f.tofragment||'',
+            lead:(p.extract||''), rank:order[p.title]!==undefined ? order[p.title] : (p.index||99)};
+  }).sort(function(a,b){ return a.rank-b.rank; });
 }
 
 /* --- 公式サイトを日本版に寄せる ---
@@ -1881,7 +1918,7 @@ function betterOfficial(current, urls){
 
 /* Q番号でまとめて中身を取り、結果に組み立てる。
    strict=false（URL を貼られたとき）は種類の判定に通らなくても返す */
-function wdEnrich(pages, strict){
+function wdEnrich(pages, strict, q){
   var ids=pages.map(function(p){ return p.qid; }).filter(Boolean).slice(0,20);
   var p = ids.length
     ? jsonp(WD_API+'?action=wbgetentities&ids='+encodeURIComponent(ids.join('|'))+
@@ -1890,12 +1927,18 @@ function wdEnrich(pages, strict){
         .catch(function(){ return {}; })
     : Promise.resolve({});
   return p.then(function(entities){
-    var out=[];
+    var out=[], made={};
     pages.forEach(function(page){
       var r=buildWikiResult(page, entities[page.qid], strict);
-      if(r) out.push(r);
+      if(r){ out.push(r); made[page.title]=r; }
     });
-    return out;
+    if(!q) return out;
+    return wikiInside(q, pages, entities, made).then(function(inside){
+      // 記事の中の情報欄から取れたときは、年の合わない「記事ぜんたい」の結果は使わない（本の刊行年などが混ざるため）
+      return out.filter(function(r){
+        return !r.twin || inside.some(function(x){ return x.inPage===r.wpTitle && x.cat===r.cat && x.year && r.year && Math.abs(x.year-r.year)<=1; });
+      }).concat(inside);
+    });
   });
 }
 function wdLabels(ids){
@@ -1940,6 +1983,15 @@ function wdTime(st){
   return m[1]+'-'+m[2]+'-'+(m[3]==='00' ? '01' : m[3]);
 }
 
+/* 「2015年」としか入っていない日付から、年だけ取る */
+function wdYear(sts){
+  var ys=(sts||[]).map(function(st){
+    var v=st.mainsnak.datavalue, m=v && v.value && /^\+(\d{4})-/.exec(v.value.time||'');
+    return m ? +m[1] : 0;
+  }).filter(Boolean).sort();
+  return ys[0] || null;
+}
+
 /* Wikidata に分類が無い作品でも拾えるよう、記事名と冒頭文から種類を推測する */
 function guessKind(title, lead){
   var t=title||'', l=lead||'';
@@ -1969,6 +2021,10 @@ function buildWikiResult(page, e, strict){
   var cat;
   if(isFilm) cat='movie';
   else if(isTv) cat = isAnimeTv ? 'anime' : 'tv';
+  else if(types.length && (c.P57||[]).length && ((c.P345||[]).length || (c.P2047||[]).length || (c.P577||[]).length)){
+    // 分類がもっと細かい種類（〇〇映画 など）でも、監督と公開日などがあれば映像作品
+    cat=((c.P449||[]).length || (c.P1113||[]).length) ? 'tv' : 'movie';
+  }
   else if(types.length && strict){
     // Wikidata が「これは映画賞・映画祭・人物などだ」と言っているので採らない
     return null;
@@ -2000,6 +2056,8 @@ function buildWikiResult(page, e, strict){
     // 記事名の「(映画)」「(2025年のテレビドラマ)」などは題名ではないので外す
     var label=(e && e.labels && ((e.labels.ja&&e.labels.ja.value)||(e.labels.en&&e.labels.en.value)))
               || page.title.replace(/\s*[（(][^）)]*[）)]\s*$/, '');
+    label=label.replace(/\s*[（(][^）)]*(?:映画|ドラマ|アニメ|番組|シリーズ|作品|年)[^）)]*[）)]\s*$/, '') || label;
+    var en=e && e.labels && e.labels.en && e.labels.en.value;
 
     var streams=[];
     SERVICES.forEach(function(s){
@@ -2016,13 +2074,13 @@ function buildWikiResult(page, e, strict){
     return {
       src:'wikidata', srcLabel:'Wikipedia', id:(e && e.id) || page.title,
       title: label,
-      wpTitle: page.title,
+      wpTitle: page.title, aliases: [en, page.from].filter(Boolean), kind: isFilm?'映画':(cat==='anime'?'アニメ':'テレビ'),
       official: snakStr(c,'P856'), links: streams,
       cat: cat,
       format: isFilm ? 'MOVIE' : 'TV',
       exactJp: !!jp,
       date: date,
-      year: date ? +date.slice(0,4) : null,
+      year: date ? +date.slice(0,4) : wdYear(c.P577||c.P580),
       runtime: snakAmount(c,'P2047'),
       seasons: snakAmount(c,'P2437'),
       episodes: snakAmount(c,'P1113') || '',
@@ -2038,20 +2096,17 @@ function buildWikiResult(page, e, strict){
   }
 }
 
-function wikiSearch(term){
-  return wpFindTitles(term).then(wpResolve).then(function(pages){
-    return wdEnrich(pages, true);
+function wikiSearch(term, q){
+  q=q||parseTerm(term);
+  return wpFind(term).then(function(pages){
+    return wdEnrich(pages, true, q);
   }).then(function(res){
-    if(res.length) return res;
-    // それでも出なければ「映画」を足して本文検索
-    return wpList(WP_API+'?action=query&list=search&srsearch='+encodeURIComponent(term+' 映画')+
-                  '&srlimit=8&srnamespace=0&format=json&origin=*',
-                  function(j){ return ((j.query&&j.query.search)||[]).map(function(x){ return x.title; }); })
-      .then(function(titles){
-        if(titles===null) throw new Error('通信できませんでした');   // 0件ではなく通信不良
-        return wpResolve(titles);
-      })
-      .then(function(pages){ return wdEnrich(pages, true); });
+    if(res.some(function(r){ return resScore(q, r)>=70; })) return res;
+    // 題名の近いものが無ければ「映画」を足して本文検索
+    return wpGen('generator=search&gsrnamespace=0&gsrlimit=8&gsrsearch='+encodeURIComponent('intitle:'+term+' 映画'), 8)
+      .then(function(p){ return p||[]; })
+      .then(function(pages){ return wdEnrich(pages, true, q); })
+      .then(function(more){ return res.concat(more); });
   });
 }
 /* ja.wikipedia の URL を貼られたとき（種類の判定に通らなくても取り込む） */
@@ -2077,6 +2132,413 @@ function wdByIds(ids){
       });
       return out;
     });
+}
+
+/* ================================================================
+   映画・番組・アニメの検索をまとめる
+   Wikipedia の記事名だけに頼ると、次のような作品が落ちる。
+     ・原作の本や漫画の記事の中に、映画の節として書かれている（日本のいちばん長い日 2015年版）
+     ・別の題名の記事への転送になっている（開戦前夜 → 昭和16年夏の敗戦#映画）
+     ・まだ記事が無い、または邦題でしか探せない
+   そこで AniList・Wikipedia・Wikidata・Bangumi・国立映画アーカイブを同時に引き、
+   それでも題名の合う映画が無ければ、Wikipedia の「〇〇年の日本公開映画」の一覧からも拾う。
+   ================================================================ */
+function vKey(s){
+  return normKey(s).replace(/一番/g,'いちばん')
+    .replace(/[\u30a1-\u30f6]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-0x60); });
+}
+/* 検索語と題名の近さ（0〜100）。同じ=100、前方一致、含む、あとは2文字ずつの重なり */
+function titleScore(term, title){
+  var a=vKey(term), b=vKey(title);
+  if(!a || !b) return 0;
+  if(a===b) return 100;
+  if(b.indexOf(a)===0) return 85;
+  if(b.indexOf(a)>-1) return 75;
+  if(a.indexOf(b)>-1 && b.length>=3) return 40+35*b.length/a.length;
+  if(a.length<2 || b.length<2) return 0;
+  var m={}, hit=0, i, g;
+  for(i=0;i<a.length-1;i++){ g=a.substr(i,2); m[g]=(m[g]||0)+1; }
+  for(i=0;i<b.length-1;i++){ g=b.substr(i,2); if(m[g]>0){ m[g]--; hit++; } }
+  return Math.round(70*2*hit/(a.length+b.length-2));
+}
+function resScore(q, r){
+  var names=[r.title].concat(r.aliases||[]), best=0;
+  names.forEach(function(n, i){
+    var s=Math.max(titleScore(q.term, n), titleScore(q.base, n));
+    if(i) s=s*(s>=100 ? 0.97 : 0.8);       // 別名は、ぴったりなら題名の少し下、一部だけなら控えめに
+    if(s>best) best=s;
+  });
+  if(q.year && r.year) best += Math.abs(r.year-q.year)<=1 ? 12 : -12;
+  return best;
+}
+/* 「日本のいちばん長い日 2015」のように年を足した検索。年は絞り込みに使い、題名からは外す */
+function parseTerm(term){
+  var m=/^(.+?)[\s\u3000]*[\s\u3000（(]((?:19|20)\d{2})年?(?:版|公開)?[）)]?$/.exec(term);
+  if(m && +m[2]<=new Date().getFullYear()+3) return {term:term, base:m[1].trim(), year:+m[2]};
+  return {term:term, base:term, year:0};
+}
+/* 返事の遅い取得先に全体が引きずられないよう、時間で見切る */
+function within(p, ms){
+  return new Promise(function(ok, ng){
+    var t=setTimeout(function(){ ng(new Error('時間切れ')); }, ms);
+    p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); ng(e); });
+  });
+}
+
+/* --------- Bangumi（bgm.tv）：映画・ドラマ・アニメ。日本語の原題で引ける --------- */
+var BGM_API='https://api.bgm.tv/v0/';
+var BGM_KIND={ '电影':'映画', '剧场版':'劇場版アニメ', '日剧':'ドラマ', '电视剧':'ドラマ', '欧美剧':'海外ドラマ', '韩剧':'韓国ドラマ',
+               '华语剧':'中国語ドラマ', '综艺':'バラエティ', 'TV':'TVアニメ', 'WEB':'配信アニメ', 'OVA':'OVA' };
+function bgmInfo(d, keys){
+  var out=[];
+  (d.infobox||[]).forEach(function(x){
+    if(keys.indexOf(x.key)<0) return;
+    (Array.isArray(x.value) ? x.value.map(function(v){ return v && v.v; }) : [x.value]).forEach(function(v){ if(v) out.push(String(v).trim()); });
+  });
+  return out;
+}
+function toResultBgm(d){
+  if(d.type!==2 && d.type!==6) return null;                    // 2=アニメ, 6=実写。本や音楽は使わない
+  if(d.platform==='演出') return null;                          // 舞台・コンサート
+  var movie=d.platform==='电影' || d.platform==='剧场版';
+  var cat=movie ? 'movie' : (d.type===2 ? 'anime' : 'tv');
+  var date=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'') ? d.date : '';
+  var jp=/日本/.test(bgmInfo(d,['国家/地区','首播国家']).join(' '));
+  var rt=/(\d{2,3})\s*(?:分|min)/i.exec(bgmInfo(d,['片长']).join(' '));
+  var site=bgmInfo(d,['官方网站']).filter(function(u){ return /^https?:\/\//.test(u); })[0] || '';
+  var kind=BGM_KIND[d.platform] || (d.type===2 ? 'アニメ' : '映像作品');
+  return {
+    src:'bgm', srcLabel:'Bangumi', id:d.id, title:decodeEnt(d.name||''),
+    aliases:[d.name_cn].concat(bgmInfo(d,['别名'])).filter(Boolean),
+    cat:cat, format:movie?'MOVIE':'TV', date:date, year:date ? +date.slice(0,4) : null, exactJp:jp && movie, jp:jp,
+    runtime:(movie && rt) ? +rt[1] : null, episodes:movie ? '' : (d.eps||d.total_episodes||''),
+    directors:bgmInfo(d,['导演']).join('・').split(/[、,\/・]/).slice(0,2).map(function(x){ return x.trim(); }).filter(Boolean).join('・'),
+    networks:d.type===6 && !movie ? bgmInfo(d,['电视台','播放电视台','电视网']).join('・').split(/[、,\/・]/)[0].trim() : '',
+    official:site, links:[], cover:(d.images && (d.images.grid||d.images.small)) || '',
+    url:'https://bgm.tv/subject/'+d.id, kind:kind
+  };
+}
+function decodeEnt(s){ return String(s).replace(/&amp;/g,'&').replace(/&#0?39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>'); }
+function bgmSearch(term, types){
+  return fetch(BGM_API+'search/subjects?limit=15', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({keyword:term, sort:'match', filter:{type:types, nsfw:false}})
+  }).then(function(r){
+    if(!r.ok) throw new Error('Bangumi '+r.status);
+    return r.json();
+  }).then(function(j){ return (j.data||[]).map(toResultBgm).filter(function(r){ return r && r.title; }); });
+}
+function bgmById(id){
+  return fetch(BGM_API+'subjects/'+id).then(function(r){
+    if(!r.ok) throw new Error('見つかりませんでした');
+    return r.json();
+  }).then(function(d){ var r=toResultBgm(d); return r ? [r] : []; });
+}
+
+/* --------- 国立映画アーカイブ（ジャパンサーチ経由）：昔の日本映画に強い --------- */
+var JPS_API='https://jpsearch.go.jp/api/item/search/jps-cross?size=20&f-db=nfad&keyword=';
+function nfadSearch(q){
+  return fetch(JPS_API+encodeURIComponent(q.base)).then(function(r){
+    if(!r.ok) throw new Error('ジャパンサーチ '+r.status);
+    return r.json();
+  }).then(function(j){
+    return (j.list||[]).map(function(x){
+      var c=x.common||{}, t=x['nfad-4-s'] || (/『([^』]+)』/.exec(c.title||'')||[])[1] || '';
+      t=t.split(/[\/\[［]/)[0].trim();
+      if(!t || titleScore(q.base, t)<70) return null;           // 出演者名などでの一致は除く
+      var y=/(\d{4})/.exec(x['nfad-8-s'] || (c.temporal||[])[0] || '');
+      var d=/監督:([^\/]+)/.exec(x['nfad-16-s'] || (c.contributor||[]).join('/')), rt=parseInt(x['nfad-15-s'],10);
+      return { src:'nfad', srcLabel:'国立映画アーカイブ', id:x.id, title:t, aliases:[], cat:'movie', format:'MOVIE',
+        date:'', year:y ? +y[1] : null, exactJp:false, runtime:rt>0 ? rt : null, episodes:'', directors:d ? d[1].trim() : '',
+        networks:'', official:'', links:[], url:c.linkUrl || 'https://jpsearch.go.jp/item/'+x.id, kind:'映画' };
+    }).filter(Boolean);
+  });
+}
+
+/* --------- Wikipedia の記事の中身から作品を取り出す --------- */
+/* 記事の書き方（ウィキ文法）を、ふつうの文字に直す */
+function wtPlain(s){
+  s=String(s||'').replace(/<!--[\s\S]*?-->/g,'').replace(/<ref[^>]*\/>/gi,'').replace(/<ref[\s\S]*?<\/ref>/gi,'')
+    .replace(/<s>[\s\S]*?<\/s>/gi,'').replace(/<br[^>]*>/gi,'\n').replace(/<[^>]+>/g,'');
+  for(var i=0;i<4;i++){
+    s=s.replace(/\{\{\s*(?:ruby|読み仮名|lang|仮リンク|nowrap|small)\s*\|([^{}]*)\}\}/gi, function(all, a){
+      var p=a.split('|'); return /^\s*\{\{\s*lang/i.test(all) ? (p[1]||'') : p[0];
+    }).replace(/\{\{[^{}]*\}\}/g,'');
+  }
+  return s.replace(/\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]/g,'$1').replace(/\[https?:\S+\s*([^\]]*)\]/g,'$1').replace(/'{2,}/g,'')
+    .replace(/&nbsp;/g,' ').replace(/[ \t]+/g,' ').trim();
+}
+function wtDate(s){
+  var m=/(\d{4})年(?:[（(][^）)]*[）)])?\s*(\d{1,2})月(?:\s*(\d{1,2})日)?/.exec(s||'');
+  return m ? m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]||1).padStart(2,'0') : '';
+}
+function wtYear(s){ var m=/((?:18|19|20)\d{2})年/.exec(s||''); return m ? +m[1] : null; }
+var BOX_RE=/\{\{\s*(Infobox[ _]Film|Infobox[ _]映画|基礎情報[ _]映画|映画|基礎情報[ _]テレビ番組|Infobox[ _]Television|テレビ番組|ドラマ|Infobox[ _]animanga\/(?:Movie|TVAnime|TVDrama|OVA|ONA|WebAnime|WebDrama))\s*(?=\||\n)/gi;
+/* {{Infobox Film …}} などを {名前, 項目} に分ける。入れ子のカッコを数えて終わりを見つける */
+function wtBoxes(w){
+  var out=[], m;
+  BOX_RE.lastIndex=0;
+  while((m=BOX_RE.exec(w)) && out.length<16){
+    var i=m.index+2, depth=1, link=0, start=m.index+m[0].length, parts=[], from=start;
+    for(i=start;i<w.length && depth>0;i++){
+      var two=w.substr(i,2);
+      if(two==='{{'){ depth++; i++; }
+      else if(two==='}}'){ depth--; if(!depth) break; i++; }
+      else if(two==='[['){ link++; i++; }
+      else if(two===']]'){ if(link) link--; i++; }
+      else if(w[i]==='|' && depth===1 && !link){ parts.push(w.slice(from,i)); from=i+1; }
+    }
+    parts.push(w.slice(from,i));
+    var f={};
+    parts.forEach(function(p){ var e=p.indexOf('='); if(e>0){ var k=p.slice(0,e).trim(); if(!f[k]) f[k]=p.slice(e+1); } });
+    out.push({name:m[1].replace(/_/g,' '), f:f, at:m.index});
+    BOX_RE.lastIndex=start;
+  }
+  return out;
+}
+function boxField(f, keys){
+  for(var i=0;i<keys.length;i++){ var v=f[keys[i]] && wtPlain(f[keys[i]]); if(v) return v; }
+  return '';
+}
+/* 1つの情報欄に「（第1作）…（第2作）」と複数の作品がまとめて書かれているときは分ける */
+function splitWorks(s){
+  var out=[], re=/([\s\S]*?)[（(]\s*((?:第?\s*\d+\s*[期作弾]?|第?\s*\d+\s*シーズン|前編|後編)[^）)]*)[）)]/g, m;
+  while((m=re.exec(s))){ var t=m[1].replace(/\n/g,'').trim(); if(t) out.push({title:t, mark:m[2].trim()}); }
+  return out.length>1 ? out : null;
+}
+function boxResults(page, w){
+  var out=[];
+  wtBoxes(w).forEach(function(b){
+    var n=b.name, f=b.f;
+    var movie=/Film|映画|Movie/i.test(n);
+    var anime=/TVAnime|OVA|ONA|WebAnime/i.test(n) || (!movie && /アニメ/.test(boxField(f,['ジャンル','種別'])));
+    var raw=boxField(f,['作品名','番組名','タイトル','title']) || page.title.replace(/\s*[（(][^）)]*[）)]\s*$/,'');
+    var when=boxField(f, movie ? ['公開','封切日','公開日'] : ['放送期間','放送開始','配信開始','開始','発表期間','放送日']);
+    var dir=boxField(f,['監督','演出','総監督']).split(/\n|、|・(?=[^\s]{3,})/)[0].replace(/[（(].*$/,'').trim();
+    var rt=/(\d{2,3})\s*分/.exec(boxField(f,['上映時間']));
+    var net=movie ? '' : boxField(f,['放送局','放送チャンネル','配信サイト']).split('\n')[0].trim();
+    var eps=movie ? '' : ((/(\d+)/.exec(boxField(f,['話数','放送回数','回数']))||[])[1]||'');
+    var many=splitWorks(raw), lines=when.split('\n');
+    (many || [{title:raw.replace(/\n/g,' ').trim(), mark:''}]).forEach(function(x){
+      var line=when;
+      if(many) line=lines.filter(function(l){ return l.indexOf(x.mark)>-1; })[0] || '';
+      var date=wtDate(line), y=date ? +date.slice(0,4) : wtYear(line);
+      out.push({
+        src:'jawiki', srcLabel:'Wikipedia', id:page.title+'#'+x.title+(y||''), title:x.title,
+        aliases:[], cat:movie ? 'movie' : (anime ? 'anime' : 'tv'), format:movie?'MOVIE':'TV',
+        date:date, year:y, exactJp:movie && /JPN|JP\b/.test((f['公開']||'')+(f['製作国']||'')+(f['封切日']?'JPN':'')),
+        runtime:(rt && !many) ? +rt[1] : null, episodes:many ? '' : eps, directors:dir, networks:net,
+        official:'', links:[], url:wpUrl(page.title), wpTitle:page.title, inPage:page.title,
+        kind:movie ? '映画' : (anime ? 'アニメ' : 'テレビ')
+      });
+    });
+  });
+  return out;
+}
+function wpUrl(t){ return 'https://ja.wikipedia.org/wiki/'+encodeURIComponent(t.replace(/ /g,'_')); }
+/* 転送先が記事の途中（#映画 など）で、そこに情報欄が無いときは、その節の文から読む */
+function sectionResult(page, w){
+  if(!page.from || !page.frag) return null;
+  var lines=w.split('\n'), start=-1, lv=0, i, m;
+  for(i=0;i<lines.length;i++){
+    m=/^(=+)\s*(.*?)\s*\1\s*$/.exec(lines[i]);
+    if(!m) continue;
+    if(start<0){ if(wtPlain(m[2])===page.frag){ start=i; lv=m[1].length; } }
+    else if(m[1].length<=lv) break;
+  }
+  if(start<0) return null;
+  var text=wtPlain(lines.slice(start+1,i).join('\n')).slice(0,1500), head=page.frag+' '+text.slice(0,400);
+  var cat=/映画|劇場版/.test(page.frag) ? 'movie' : /アニメ/.test(page.frag) ? 'anime' : /ドラマ|番組/.test(page.frag) ? 'tv'
+        : /公開(?:され|予定|の映画)|映画化/.test(head) ? 'movie' : /テレビアニメ/.test(head) ? 'anime' : /ドラマ化|放送され/.test(head) ? 'tv' : null;
+  if(!cat) return null;
+  var hit=/[^。\n]*\d{4}年[^。\n]*(?:公開|放送|配信|封切)/.exec(text), date=wtDate(hit ? hit[0] : text);
+  return { src:'jawiki', srcLabel:'Wikipedia', id:page.from, title:page.from.replace(/\s*[（(][^）)]*[）)]\s*$/,''), aliases:[],
+           cat:cat, format:cat==='movie'?'MOVIE':'TV', date:date, year:date ? +date.slice(0,4) : null, exactJp:false,
+           runtime:null, episodes:'', directors:'', networks:'', official:'', links:[],
+           url:wpUrl(page.title)+'#'+encodeURIComponent(page.frag.replace(/ /g,'_')), wpTitle:page.title, inPage:page.title,
+           kind:cat==='movie'?'映画':(cat==='anime'?'アニメ':'テレビ') };
+}
+function wpSources(titles){
+  if(!titles.length) return Promise.resolve({});
+  return jsonp(WP_API+'?action=query&prop=revisions&rvprop=content&rvslots=main&titles='+encodeURIComponent(titles.join('|'))+
+               '&format=json&formatversion=2&origin=*').then(function(j){
+    var out={};
+    ((j.query&&j.query.pages)||[]).forEach(function(p){
+      var r=p.revisions&&p.revisions[0]; out[p.title]=(r&&r.slots&&r.slots.main&&r.slots.main.content)||'';
+    });
+    return out;
+  }).catch(function(){ return {}; });
+}
+/* 作品そのものの記事ではないもの（原作の本・漫画、シリーズなど）は、中身を開いて映画・ドラマ・アニメを取り出す */
+function wikiInside(q, pages, entities, made){
+  var rel=function(p){ return Math.max(titleScore(q.base,p.title), p.from ? titleScore(q.base,p.from) : 0); };
+  var cand=pages.filter(function(p){
+    var e=entities[p.qid], types=snakIds((e&&e.claims)||{},'P31');
+    if(types.indexOf('Q5')>-1 || /日本公開映画$|年の映画$|年の日本$/.test(p.title)) return false;
+    if(!made[p.title]) return true;
+    // 記事が1つの作品だけのものなら、もう取れているので開かない
+    return rel(p)>=70 && /書籍|小説|漫画|ノンフィクション|原作/.test(p.lead||'');
+  }).sort(function(a,b){ return rel(b)-rel(a); });
+  // 題名の近い記事と、冒頭に題名の出てくる記事だけを開く（通信量を抑えるため）
+  cand=cand.filter(function(p,i){ return rel(p)>=60 || (p.lead||'').indexOf(q.base)>-1 || i<2; }).slice(0,5);
+  return wpSources(cand.map(function(p){ return p.title; })).then(function(src){
+    var out=[];
+    cand.forEach(function(p){
+      var w=src[p.title]; if(!w) return;
+      var main=rel(p)>=80, got=boxResults(p, w).filter(function(r){ return main || titleScore(q.base, r.title)>=70; });
+      if(p.from && !got.some(function(r){ return titleScore(p.from, r.title)>=85; })){
+        var s=sectionResult(p, w); if(s) got.push(s);
+      }
+      if(got.length && made[p.title]) made[p.title].twin=true;
+      out=out.concat(got);
+    });
+    return out;
+  });
+}
+
+/* Wikidata を題名で直接引く。日本語版の記事が無い作品も見つかる */
+function wdSearch(term){
+  return jsonp(WD_API+'?action=wbsearchentities&language=ja&uselang=ja&type=item&limit=12&search='+encodeURIComponent(term)+'&format=json&origin=*')
+    .then(function(j){
+      var ids=(j.search||[]).map(function(x){ return x.id; });
+      if(!ids.length) return [];
+      return jsonp(WD_API+'?action=wbgetentities&ids='+ids.join('|')+'&props=claims|labels|sitelinks&languages=ja|en&sitefilter=jawiki&format=json&origin=*')
+        .then(function(k){
+          return ids.map(function(id){
+            var e=(k.entities||{})[id]; if(!e || !e.claims) return null;
+            var wp=e.sitelinks && e.sitelinks.jawiki && e.sitelinks.jawiki.title;
+            var r=buildWikiResult({title:wp || (e.labels&&e.labels.ja&&e.labels.ja.value) || id, qid:id, lead:''}, e, true);
+            if(r && !wp){ r.url='https://www.wikidata.org/wiki/'+id; r.wpTitle=''; r.srcLabel='Wikidata'; }
+            return r;
+          }).filter(Boolean);
+        });
+    });
+}
+
+/* 「〇〇年の日本公開映画」の一覧から、題名の合う行を拾う（記事の無い新作や、邦題の洋画） */
+function yearListSearch(q){
+  var s='"'+q.base.replace(/"/g,' ')+'" intitle:"日本公開映画"';
+  return wpList(WP_API+'?action=query&list=search&srlimit=5&srnamespace=0&srsearch='+encodeURIComponent(s)+'&format=json&origin=*',
+    function(j){ return ((j.query&&j.query.search)||[]).map(function(x){ return x.title; }); })
+  .then(function(titles){
+    titles=(titles||[]).filter(function(t){ return /^\d{4}年の日本公開映画$/.test(t); });
+    if(q.year && titles.indexOf(q.year+'年の日本公開映画')<0) titles.unshift(q.year+'年の日本公開映画');
+    return wpSources(titles.slice(0,5));
+  }).then(function(src){
+    var out=[];
+    Object.keys(src).forEach(function(t){
+      var y=t.slice(0,4), mo='', day='';
+      src[t].split('\n').forEach(function(line){
+        var m;
+        if((m=/^=+\s*(\d{1,2})月\s*=+/.exec(line))){ mo=m[1]; day=''; return; }
+        if((m=/^\*\s*(?:\d{1,2}月)?(\d{1,2})日/.exec(line))){ day=m[1]; return; }
+        if(!/^\*\*/.test(line)) return;
+        var name=wtPlain(line.replace(/^\*+/,'')).replace(/\s*[（(][^（）()]*[）)]\s*$/,'').trim();
+        if(titleScore(q.base, name)<70) return;
+        var link=/\[\[([^\]|#]+)/.exec(line), eiga=/https?:\/\/eiga\.com\/movie\/\d+\/?/.exec(line);
+        out.push({ src:'jawiki', srcLabel:'Wikipedia', id:t+'#'+name, title:name, aliases:[], cat:'movie', format:'MOVIE',
+          date:mo && day ? y+'-'+mo.padStart(2,'0')+'-'+day.padStart(2,'0') : '', year:+y, exactJp:true,
+          runtime:null, episodes:'', directors:'', networks:'', official:'', links:[],
+          url:eiga ? eiga[0] : (link ? wpUrl(link[1].trim()) : wpUrl(t)), wpTitle:'', kind:'映画', inList:true });
+      });
+    });
+    return out;
+  }).catch(function(){ return []; });
+}
+
+/* 同じ作品を1つにまとめる。先に来たもの（期数の分かる AniList など）を残し、足りない項目を補う */
+function mergeResults(q, list){
+  var out=[];
+  var cls=function(r){ return r.cat==='movie' ? 'm' : 's'; };
+  var y=function(r){ return r.year || (r.date ? +r.date.slice(0,4) : 0); };
+  list.forEach(function(r){
+    var k=vKey(r.title);
+    var has=function(a, key){ return (a.aliases||[]).some(function(n){ return vKey(n)===key; }); };
+    var same=out.filter(function(o){
+      if(cls(o)!==cls(r)) return false;
+      var near=y(o) && y(r) && Math.abs(y(o)-y(r))<=1;
+      if(vKey(o.title)===k) return near || !y(o) || !y(r);
+      return near && (has(o,k) || has(r,vKey(o.title)));     // 邦題と原題（Interstellar）は、年が合うときだけ同じとみなす
+    });
+    // 年の分からないものは、どれのことか決められるときだけまとめる
+    var o=same[0];
+    // 映画祭や本国での公開が先で、日本公開が3年以内の後だったもの（年別の一覧から来たものだけ）
+    if(!o && r.inList) o=out.filter(function(x){
+      return x.cat==='movie' && !x.exactJp && vKey(x.title)===k && y(r)>=y(x) && y(r)-y(x)<=3;
+    })[0];
+    if(o && r.inList && r.date) o.year=y(r);
+    if(!o){ r.srcs=[r.srcLabel]; out.push(r); return; }
+    if(o.srcs.indexOf(r.srcLabel)<0) o.srcs.push(r.srcLabel);
+    if(r.date && (!o.date || (!o.exactJp && r.exactJp) || (/-01-01$/.test(o.date) && !/-01-01$/.test(r.date)))){ o.date=r.date; o.exactJp=r.exactJp; }
+    if(!o.year && y(r)) o.year=y(r);
+    if(!/[ぁ-んァ-ヶ一-龠]/.test(o.title) && /[ぁ-んァ-ヶ]/.test(r.title)) o.title=r.title;
+    ['cover','runtime','episodes','directors','networks','official','inPage'].forEach(function(f){ if(!o[f] && r[f]) o[f]=r[f]; });
+    if((!o.links || !o.links.length) && r.links && r.links.length) o.links=r.links;
+    o.aliases=(o.aliases||[]).concat(r.aliases||[]);
+  });
+  out.forEach(function(r, i){
+    r.score=resScore(q, r); r.at=i;
+    // 原題しか無い洋画は、別名の中に日本語の題名があればそれを出す
+    if(!/[ぁ-んァ-ヶ一-龠]/.test(r.title)){
+      var ja=(r.aliases||[]).filter(function(n){ return /[ぁ-んァ-ヶ]/.test(n) && titleScore(q.base,n)>=70; })[0];
+      if(ja) r.title=ja;
+    }
+  });
+  out.sort(function(a,b){ return b.score-a.score || a.at-b.at; });
+  // ぴったり合うものがあるときは、遠い題名のものを出さない
+  var top=out.length ? out[0].score : 0, floor=top>=95 ? 45 : (top>=70 ? 35 : 24);
+  return out.filter(function(r){ return r.score>=floor; });
+}
+function videoSub(r){
+  var y=r.year || (r.date ? +r.date.slice(0,4) : 0);
+  return [ y ? y+'年'+(r.exactJp && r.cat==='movie' ? ' 日本公開' : '') : '',
+           r.directors ? '監督 '+r.directors : '',
+           r.runtime ? Math.round(r.runtime)+'分' : '',
+           r.cat!=='movie' && r.episodes ? Math.round(r.episodes)+'話' : '',
+           r.seasons ? '全'+r.seasons+'期' : '',
+           r.airing ? '放送中' : '',
+           r.kind && r.kind!=='映画' && r.kind!=='テレビ' && r.kind!=='アニメ' ? r.kind : '',
+           r.inPage && vKey(r.inPage)!==vKey(r.title) ? '記事「'+r.inPage+'」より' : '' ].filter(Boolean).join(' · ');
+}
+
+/* mode: 'auto'（ぜんぶ） | 'anime' | 'wiki'（映画・番組）。返り値は {list, failed:[返事の無かった取得先]} */
+function videoSearch(term, mode, onPart){
+  var q=parseTerm(term), failed=[], ok=0, none=Promise.resolve([]);
+  var run=function(name, p){
+    return within(p, 12000).then(function(v){ ok++; return v||[]; }, function(){ if(failed.indexOf(name)<0) failed.push(name); return []; });
+  };
+  var finish=function(all){
+    if(mode==='wiki') all=all.filter(function(r){ return r.cat!=='anime'; });
+    // まとめると中身を書きかえるので、写しを使う（途中と最後で2回まとめるため）
+    var list=mergeResults(q, all.map(function(r){ return Object.assign({}, r); }));
+    list.forEach(function(r){ r.sub=videoSub(r); r.srcLabel=(r.srcs||[r.srcLabel]).join('・'); });
+    return list;
+  };
+  var hit=function(all){ return all.some(function(r){ return resScore(q, r)>=95 && (mode==='anime' || r.cat==='movie'); }); };
+  var wiki = mode==='anime' ? none : run('Wikipedia', wikiSearch(q.base, q)), wikiDone=false;
+  wiki.then(function(){ wikiDone=true; });
+  var fast=Promise.all([
+    mode==='wiki' ? none : run('AniList', alSearch(q.base)),
+    run('Bangumi', bgmSearch(q.base, mode==='anime' ? [2] : [2,6])),
+    mode==='anime' ? none : run('国立映画アーカイブ', nfadSearch(q))
+  ]).then(function(a){
+    a=a[0].concat(a[1], a[2]);
+    if(!wikiDone && onPart && a.length) onPart(finish(a));      // Wikipedia を待たずに、先に出す
+    return a;
+  });
+  return Promise.all([fast, wiki]).then(function(a){
+    // まとめるときは AniList（期数が分かる）→ Wikipedia → Bangumi の順に元にする
+    var all=a[0].filter(function(r){ return r.src==='anilist'; }).concat(a[1], a[0].filter(function(r){ return r.src!=='anilist'; }));
+    if(mode==='anime' || hit(all)) return all;
+    // 題名の合う映画がまだ無いときだけ、Wikidata の題名検索と、年別の公開映画の一覧も見る
+    return Promise.all([
+      run('Wikidata', wdSearch(q.base)),
+      within(yearListSearch(q), 9000).catch(function(){ return []; })
+    ]).then(function(b){ return all.concat(b[0], b[1]); });
+  }).then(function(all){
+    if(!ok) throw new Error('通信できませんでした');
+    return {list:finish(all), failed:failed, wait:Math.max(0, Math.ceil((wmUntil-Date.now())/1000))};
+  });
 }
 
 /* --------- 本 ---------
@@ -2323,6 +2785,7 @@ function parseRef(s){
   if((m=/^anilist:(\d+)$/i.exec(s)))                  return {kind:'anilist', id:m[1]};
   if((m=/myanimelist\.net\/anime\/(\d+)/i.exec(s)))   return {kind:'mal', id:m[1]};
   if((m=/^mal:(\d+)$/i.exec(s)))                      return {kind:'mal', id:m[1]};
+  if((m=/(?:bgm\.tv|bangumi\.tv|chii\.in)\/subject\/(\d+)/i.exec(s))) return {kind:'bgm', id:m[1]};
   if((m=/wikidata\.org\/(?:wiki|entity)\/(Q\d+)/i.exec(s))) return {kind:'wikidata', id:m[1]};
   if((m=/^(Q\d+)$/i.exec(s)))                         return {kind:'wikidata', id:m[1].toUpperCase()};
   if((m=/ja\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/i.exec(s)))
@@ -2336,8 +2799,22 @@ function setStatus(msg, isErr){
   el.textContent=msg||'';
   el.className=isErr?'err':'';
 }
-function clearResults(){ $('impResults').textContent=''; }
+function clearResults(){ $('impResults').textContent=''; $('impElse').textContent=''; $('impElse').hidden=true; }
+/* 一覧に目当ての作品が無いとき：ほかのサイトで確かめる／題名だけ入れて手入力する */
+function showElsewhere(term){
+  var box=$('impElse'), t=parseTerm(term).base;
+  box.textContent=''; box.hidden=false;
+  box.appendChild(h('span','ie-lb','目当ての作品が無いとき'));
+  [['映画.com で探す','https://eiga.com/search/'+encodeURIComponent(t)+'/'],
+   ['Filmarks で探す','https://filmarks.com/search/movies?q='+encodeURIComponent(t)]].forEach(function(x){
+    var a=h('a','btn sm ghost',x[0]); a.href=x[1]; a.target='_blank'; a.rel='noopener'; box.appendChild(a);
+  });
+  box.appendChild(btn('✏️ この題名で手入力する','btn sm', function(){
+    applyResult({src:'', id:'', title:t, cat:$('imp-src').value==='anime'?'anime':'movie', date:'', url:'', links:[], manual:true});
+  }));
+}
 
+var impSeq=0;      // 続けて検索したとき、前の検索の返事で上書きしないための番号
 function runImport(){
   var term=$('imp-q').value.trim();
   if(!term) return;
@@ -2347,44 +2824,46 @@ function runImport(){
   setStatus('検索中…');
 
   var ref=parseRef(term);
-  var p;
+  var p, video=false, failed=[], wait=0, seq=++impSeq;
   if(ref){
     setStatus('リンクから読み込み中…');
     if(ref.kind==='isbn')         p=bookByIsbn(ref.id);
     else if(ref.kind==='anilist') p=alById(ref.id,false);
     else if(ref.kind==='mal')     p=alById(ref.id,true);
     else if(ref.kind==='wikidata')p=wdByIds([ref.id]);
+    else if(ref.kind==='bgm')     p=bgmById(ref.id);
     else                          p=wikiByTitle(ref.id);
-  }else if(src==='anime'){
-    p=alSearch(term);
-  }else if(src==='wiki'){
-    p=wikiSearch(term);
   }else if(src==='book'){
     p=bookSearch(term);
   }else{
-    p=Promise.all([
-      alSearch(term).catch(function(){ return null; }),
-      wikiSearch(term).catch(function(){ return null; })
-    ]).then(function(a){
-      // 両方とも失敗したなら通信不良。片方でも返っていれば結果として扱う
-      if(a[0]===null && a[1]===null) throw new Error('通信できませんでした');
-      return (a[0]||[]).concat(a[1]||[]);
-    });
+    video=true;
+    p=videoSearch(term, src, function(list){
+      if(seq!==impSeq || !list.length) return;
+      showResults(list);
+      setStatus(list.length+'件見つかりました。ほかの検索先も調べています…');
+    }).then(function(o){ failed=o.failed; wait=o.wait; return o.list; });
   }
 
   p.then(function(res){
+    if(seq!==impSeq) return;
     $('imp-go').disabled=false;
+    if(video) showElsewhere(term);
+    var note=!failed.length ? '' : (wait && /Wiki/.test(failed.join())
+      ? '（Wikipedia が混み合っているため、約'+wait+'秒後にもう一度検索すると増えることがあります）'
+      : '（'+failed.join('・')+' からは返事がありませんでした）');
     if(!res || !res.length){
       setStatus(ref && ref.kind==='isbn'
         ? 'その ISBN の本が見つかりませんでした。数字を確かめるか、書名で検索してみてください。'
         : (src==='book' ? '見つかりませんでした。書名の一部だけ、または ISBN でも試してみてください。'
-                         : '見つかりませんでした。別の言い方（正式タイトル・英題）でも試してみてください。'), true);
+                         : '見つかりませんでした。題名の一部だけ・英題・公開年を足した形（例：日本のいちばん長い日 2015）でも試すか、下のボタンをお使いください。')+note, true);
       return;
     }
-    setStatus(res.length+'件見つかりました。クリックすると下のフォームに入ります。');
+    setStatus(res.length+'件見つかりました。クリックすると下のフォームに入ります。'+note);
     showResults(res);
   }).catch(function(err){
+    if(seq!==impSeq) return;
     $('imp-go').disabled=false;
+    if(video) showElsewhere(term);
     setStatus(navigator.onLine===false
       ? 'オフラインのため取り込めません。通信できるようになってから、もう一度お試しください。'
       : '取り込みに失敗しました（'+(err.message||err)+'）。通信の状態をご確認ください。', true);
@@ -2394,7 +2873,7 @@ function runImport(){
 function showResults(res){
   var box=$('impResults');
   box.textContent='';
-  res.slice(0,16).forEach(function(r){
+  res.slice(0,24).forEach(function(r){
     var b=document.createElement('button');
     b.type='button'; b.className='res';
     if(r.cover){
@@ -2481,6 +2960,8 @@ function applyResult(r, btn){
       if(notes.length) $('f-memo').value=notes.join(' / ');
       syncFormRows();
     });
+  }else if(r.manual){
+    setStatus('題名だけ入れました。種類・日付などを下のフォームで足して「追加する」を押してください。');
   }else if(r.src==='wikidata'){
     if(r.seasons) $('f-seasons').value=Math.round(r.seasons);
     var need=(r.directorIds||[]).slice(0,2).concat((r.networkIds||[]).slice(0,2));
@@ -2498,16 +2979,19 @@ function applyResult(r, btn){
     wdLabels(need).then(function(map){
       var dirs=(r.directorIds||[]).slice(0,2).map(function(i){ return map[i]; }).filter(Boolean);
       var nets=(r.networkIds||[]).slice(0,2).map(function(i){ return map[i]; }).filter(Boolean);
-      if(dirs.length) notes.unshift('監督 '+dirs.join('・'));
+      if(dirs.length || r.directors) notes.unshift('監督 '+(dirs.length ? dirs.join('・') : r.directors));
+      if(!nets.length && r.networks) nets=[r.networks];
       if(nets.length && !$('f-ch').value) $('f-ch').value=nets.join('・');
       if(notes.length) $('f-memo').value=notes.join(' / ');
     });
   }else{
+    if(r.directors) notes.unshift('監督 '+r.directors);
+    if(r.networks) $('f-ch').value=r.networks;
     if(notes.length) $('f-memo').value=notes.join(' / ');
-    setStatus('「'+r.title+'」を読み込みました。');
+    setStatus('「'+r.title+'」を読み込みました。'+(!r.date && r.year ? '日付は '+r.year+'年としか分からないので、必要なら足してください。' : ''));
   }
 
-  pendingSrc={url:r.url, ref:r.src+':'+r.id, links:r.links||[]};
+  pendingSrc=r.manual ? null : {url:r.url, ref:r.src+':'+r.id, links:r.links||[]};
   $('f-official').value = r.official || '';
   renderLinkPreview();
   // ここで入力欄にフォーカスすると、スマホでキーボードが勝手に開いてしまうので何もしない
@@ -2539,7 +3023,9 @@ function renderLinkPreview(){
 function srcName(ref){
   if(!ref) return '取り込み元';
   if(ref.indexOf('anilist')===0)  return 'AniList';
-  if(ref.indexOf('wikidata')===0) return 'Wikipedia';
+  if(ref.indexOf('wikidata')===0 || ref.indexOf('jawiki')===0) return 'Wikipedia';
+  if(ref.indexOf('bgm')===0)      return 'Bangumi';
+  if(ref.indexOf('nfad')===0)     return '国立映画アーカイブ';
   if(ref.indexOf('cinii')===0)    return 'CiNii Books';
   if(ref.indexOf('ndl')===0)      return '国会図書館';
   if(ref.indexOf('gbooks')===0)   return 'Google Books';
