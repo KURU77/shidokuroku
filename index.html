@@ -675,7 +675,10 @@
   .gnode.on button{color:#fff}
   .gnode.on .gopen{border-left-color:rgba(255,255,255,.3)}
   .gnode.on .gopen small{color:#d5e8df}
-  .gnode.under{border-color:#2b6150;background:#eef6f1}
+  .gnode.under{border-color:#2b6150;background:#dcece3}
+  .gnode.under .gname{color:#2b6150;font-weight:700}
+  .gauto{display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%;font-size:11.5px;color:#3f5a4f}
+  .gauto-chip{background:#dcece3;color:#2b6150;border-radius:999px;padding:1px 9px;font-weight:700}
   .gnode.open{box-shadow:0 0 0 2px #cfe3d8}
   .mng-hint{font-size:11.5px;color:var(--muted);margin:0 0 6px}
   .mng-list li.gm .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4122,6 +4125,14 @@ function remapGenre(from, to, collapse){
   });
   if(shelfView.genre!=='all' && shelfView.genre!=='none' && gUnder(shelfView.genre, from)) shelfView.genre=map(shelfView.genre)||'all';
 }
+/* 選んだジャンルから自動で入る上のジャンル（木の順） */
+function autoGenres(sel){
+  var out=[];
+  (sel||[]).forEach(function(x){ gAncestors(x).forEach(function(a){ if(out.indexOf(a)<0 && (sel||[]).indexOf(a)<0) out.push(a); }); });
+  return out;
+}
+/* 本が入っているジャンルすべて（選んだジャンルと、その上のジャンル） */
+function allGenresOf(it){ var g=genresOf(it); return autoGenres(g).concat(g); }
 /* 選んだジャンルの中で、子を選んでいる親は外す（子を選べば親にも入るので） */
 function pruneGenreSel(sel){
   return sel.filter(function(x){ return !sel.some(function(y){ return y!==x && gUnder(y, x); }); });
@@ -4749,9 +4760,22 @@ function renderGenreChips(box, selected, onChange){
     var c=btn(genreLabel(g)+' ✕', 'genre-chip on', function(){ change(selected.filter(function(x){ return x!==g; })); }, 'このジャンルを外す');
     top.appendChild(c);
   });
+  // 下のジャンルを選ぶと、その上のジャンルにも自動で入る（絞り込み・冊数・検索・分野順もこれに従う）
+  var autoG=autoGenres(selected);
+  if(autoG.length){
+    var an=h('div','gauto');
+    an.appendChild(h('span','gauto-lb','上のジャンルにも自動で登録：'));
+    autoG.forEach(function(g){ an.appendChild(h('span','gauto-chip','✓ '+gLeaf(g))); });
+    top.appendChild(an);
+  }
   box.appendChild(top);
   var pick=function(g){
     if(selected.indexOf(g)>-1){ change(selected.filter(function(x){ return x!==g; })); return; }
+    if(autoG.indexOf(g)>-1){
+      var by=selected.filter(function(x){ return gUnder(x, g); }).map(gLeaf).join('」「');
+      toast('「'+gLeaf(g)+'」には、下の「'+by+'」を選んでいるので自動で登録されています。外すときは下のジャンルを外してください。');
+      return;
+    }
     // 親か子をすでに選んでいれば入れかえる（子を選べば親にも入る）
     var rest=selected.filter(function(x){ return !gUnder(x, g) && !gUnder(g, x); });
     if(rest.length>=MAX_GENRES){ alert('ジャンルは1冊につき'+MAX_GENRES+'つまで選べます。ほかのジャンルを外してから選んでください。'); return; }
@@ -4774,7 +4798,7 @@ function renderGenreChips(box, selected, onChange){
       var on=selected.indexOf(g)>-1, under=!on && selected.some(function(x){ return gUnder(x, g); });
       var kids=genreChildren(g).length, isOpen=(levels[li+1]===g);
       var wrap=h('span','gnode'+(on?' on':'')+(under?' under':'')+(isOpen?' open':''));
-      wrap.appendChild(btn((on?'✓ ':'')+gLeaf(g), 'gname', function(){ pick(g); }, on?'外す':'選ぶ'));
+      wrap.appendChild(btn((on||under?'✓ ':'')+gLeaf(g), 'gname', function(){ pick(g); }, on?'外す':(under?'下のジャンルを選んでいるので自動で登録されています':'選ぶ')));
       if(kids || gDepth(g)<MAX_GENRE_DEPTH){
         // ›：下の段をひらく（まだ下が無ければ、ひらいた段の［＋ 追加］で作れる）
         var ob=btn(isOpen?'‹':'›', 'gopen'+(kids?'':' empty'), function(){
