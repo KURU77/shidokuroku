@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""視読録リスト（蔵書つき）のアプリアイコンを作る。
+"""視読録のアプリアイコンを作る。
 
 本棚に本が並び、その1冊が「再生マークの入った映像」になっている絵。
   本棚＝蔵書、本＝読む、再生マーク＝見る（視）、背の帯＝記録
@@ -154,7 +154,7 @@ def write_svg(path):
     sb = SHELF_BOX
     out.append(f'    <rect x="{sb[0]}" y="{sb[1]}" width="{sb[2] - sb[0]}" height="{sb[3] - sb[1]}" rx="{SHELF_R}" fill="{hexc(SHELF)}"/>')
     out.append(f'    <rect x="{sb[0] + 6}" y="{sb[3] - 6}" width="{sb[2] - sb[0] - 12}" height="3" fill="{hexc(SHELF_EDGE)}"/>')
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="視読録リスト">
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="視読録">
   <defs>
     <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512">
       <stop offset="0" stop-color="{hexc(G1)}"/>

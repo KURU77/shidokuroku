@@ -1,4 +1,4 @@
-﻿/* 視読録リスト（蔵書つき） — オフライン用の Service Worker
+﻿/* 視読録 — オフライン用の Service Worker
  *
  * 画面と画像を端末に持っておき、通信がなくてもアプリを開けるようにする。
  * 作品・本の取り込みだけは外部サービスへの通信が要るので、そこは素通しにする。
@@ -10,7 +10,7 @@
  * 消すのは自分の名前（shidokuroku-）で始まる古い保存分だけにする。
  */
 const PREFIX = 'shidokuroku-';
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = PREFIX + VERSION;
 
 // 最初にまとめて保存しておくもの
@@ -24,7 +24,7 @@ const ASSETS = [
   'icon-192.png',
   'icon-512.png',
   'icon-maskable-512.png',
-  '視読録リスト_使い方ガイド.pdf'
+  '視読録_使い方ガイド.pdf'
 ];
 
 self.addEventListener('install', (event) => {

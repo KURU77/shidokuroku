@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>視読録リスト — 見た作品・読んだ本・蔵書の記録帳</title>
+<title>視読録 — 見た作品・読んだ本・蔵書の記録帳</title>
 <meta name="description" content="アニメ・映画・地上波番組と本を「予定／いつか／見た・読んだ」で整理し、感想や調べたこと（出典つき）を書き残す記録帳。本はバーコードで蔵書としても管理できます">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#3b62d8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="視読録リスト">
+<meta name="apple-mobile-web-app-title" content="視読録">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   /* 端末の設定にかかわらず、つねに明るい配色にする */
@@ -598,6 +598,21 @@
   .own-sort{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12.5px;color:#3f5a4f}
   .own-sort label{font-weight:700}
   .own-sort select{width:auto;flex:0 1 auto;padding:5px 8px;background:#fff}
+  /* まとめ窓の中の操作（並び・ジャンル・KU・更新・管理）。広い画面では1行、狭い画面では2行 */
+  .own-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;margin-top:8px}
+  .own-ctrl .own-sort{margin-top:0;flex:0 0 auto}
+  .own-tools{display:flex;align-items:center;gap:6px;flex:1 1 250px;min-width:0}
+  .own-tools .grow{flex:1}
+  .own-tools select{width:auto;flex:0 1 auto;min-width:0;max-width:170px;padding:5px 8px;background:#fff}
+  .own-ctrl .chipbtn{background:#fff;border-color:#d6e6dd;color:#3f5a4f}
+  .own-ctrl .chipbtn:hover{border-color:#2b6150}
+  .own-ctrl .chipbtn.on{background:#ff9900;border-color:#ff9900;color:#fff}
+  .iconbtn{display:inline-flex;align-items:center;gap:4px}
+  .iconbtn .ic{font-size:14px;line-height:1}
+  /* 文字が入りきらない幅ではアイコンだけにする */
+  @media(max-width:480px){ .iconbtn .lb{display:none} .iconbtn{padding:5px 9px} }
+  /* 検索と列の切り替えは、まとめ窓のすぐ下 */
+  .ownbar:not([hidden]) + .filterbar{margin-top:-4px}
   .group-head.kana,.group-head.genre{font-size:12.5px;color:#2b6150;font-weight:700;letter-spacing:.06em;border-bottom-color:#cfe3d8}
   .group-head .gn{font-weight:400;color:var(--muted);margin-left:6px;letter-spacing:0}
 
@@ -1074,13 +1089,39 @@
 </div>
 <nav class="tabs" id="tabs"></nav>
 
-<div class="shelfbar" id="shelfBar" hidden>
-  <div class="shelf-row">
-    <select id="genreFilter" title="ジャンルで絞り込み"></select>
-    <button type="button" class="chipbtn" id="kuBtn" title="Kindle Unlimited で読めると記録した本だけ">KU</button>
-    <span class="grow"></span>
-    <button type="button" class="chipbtn" id="refreshBtn" title="欠けている本の情報をまとめて調べ直す">⟳ 更新</button>
-    <button type="button" class="chipbtn" id="shelfManageBtn" title="置き場所とジャンルを編集">⚙ 管理</button>
+<!-- 書籍：まとめ窓（すべての本・蔵書・検討中）。読み状態のタブとは別の大事な分け方。
+     ジャンル・KU・更新・管理もこの中に入れ、検索と列の切り替えはこのすぐ下に置く -->
+<div class="ownbar" id="ownBar" hidden>
+  <div class="own-seg" id="ownSeg" role="tablist" aria-label="持っているか">
+    <button type="button" data-own="all" role="tab"><span class="oi">📖</span>すべての本<span class="count" id="cntOwnAll">0</span></button>
+    <button type="button" data-own="owned" role="tab"><span class="oi">📚</span>蔵書<span class="count" id="cntOwned">0</span></button>
+    <button type="button" data-own="wish" role="tab"><span class="oi">🛒</span>検討中<span class="count" id="cntWish">0</span></button>
+  </div>
+  <div class="own-ctrl">
+    <div class="own-sort" id="ownSort">
+      <label for="bookSort">並び</label>
+      <select id="bookSort">
+        <option value="added">登録した順</option>
+        <option value="kana">五十音順</option>
+        <option value="genre">分野順（ジャンルごと）</option>
+        <option value="manual">自分で並べた順</option>
+      </select>
+      <button type="button" class="chipbtn" id="sortDir" title="並びの向きを変える">新しい順</button>
+    </div>
+    <!-- ジャンル・KU・更新・管理は、まとめ窓の中に -->
+    <div class="own-tools" id="shelfBar">
+      <select id="genreFilter" title="ジャンルで絞り込み" aria-label="ジャンルで絞り込み"></select>
+      <button type="button" class="chipbtn" id="kuBtn" title="Kindle Unlimited で読めると記録した本だけ">KU</button>
+      <span class="grow"></span>
+      <button type="button" class="chipbtn iconbtn" id="refreshBtn" title="欠けている本の情報をまとめて調べ直す" aria-label="更新"><span class="ic" aria-hidden="true">⟳</span><span class="lb">更新</span></button>
+      <button type="button" class="chipbtn iconbtn" id="shelfManageBtn" title="置き場所とジャンルを編集" aria-label="管理"><span class="ic" aria-hidden="true">⚙</span><span class="lb">管理</span></button>
+    </div>
+  </div>
+  <div class="own-sub" id="ownSub" hidden>
+    <div class="locchips" id="locChips"></div>
+    <div class="seg" id="readSeg" role="group" aria-label="読書の状態">
+      <button type="button" data-r="all" class="on">すべて</button><button type="button" data-r="unread">未読</button><button type="button" data-r="reading">読書中</button><button type="button" data-r="done">読了</button>
+    </div>
   </div>
 </div>
 
@@ -1101,36 +1142,11 @@
   </div>
 </div>
 
-<!-- 書籍：持っているか（蔵書・検討中）。読み状態のタブとは別の大事な分け方なので、一覧のすぐ上に置く -->
-<div class="ownbar" id="ownBar" hidden>
-  <div class="own-seg" id="ownSeg" role="tablist" aria-label="持っているか">
-    <button type="button" data-own="all" role="tab"><span class="oi">📖</span>すべての本<span class="count" id="cntOwnAll">0</span></button>
-    <button type="button" data-own="owned" role="tab"><span class="oi">📚</span>蔵書<span class="count" id="cntOwned">0</span></button>
-    <button type="button" data-own="wish" role="tab"><span class="oi">🛒</span>検討中<span class="count" id="cntWish">0</span></button>
-  </div>
-  <div class="own-sort" id="ownSort">
-    <label for="bookSort">並び</label>
-    <select id="bookSort">
-      <option value="added">登録した順</option>
-      <option value="kana">五十音順</option>
-      <option value="genre">分野順（ジャンルごと）</option>
-      <option value="manual">自分で並べた順</option>
-    </select>
-    <button type="button" class="chipbtn" id="sortDir" title="並びの向きを変える">新しい順</button>
-  </div>
-  <div class="own-sub" id="ownSub" hidden>
-    <div class="locchips" id="locChips"></div>
-    <div class="seg" id="readSeg" role="group" aria-label="読書の状態">
-      <button type="button" data-r="all" class="on">すべて</button><button type="button" data-r="unread">未読</button><button type="button" data-r="reading">読書中</button><button type="button" data-r="done">読了</button>
-    </div>
-  </div>
-</div>
-
 <div id="listArea"></div>
 
 <footer>
   <a href="%E8%A6%96%E8%AA%AD%E9%8C%B2%E3%83%AA%E3%82%B9%E3%83%88_%E4%BD%BF%E3%81%84%E6%96%B9%E3%82%AC%E3%82%A4%E3%83%89.pdf"
-     target="_blank" rel="noopener" download="視読録リスト_使い方ガイド.pdf"><b>📄 使い方ガイド（PDF）</b></a><br>
+     target="_blank" rel="noopener" download="視読録_使い方ガイド.pdf"><b>📄 使い方ガイド（PDF）</b></a><br>
   データはこのブラウザの中（同期を使うなら、あなたの Google ドライブにも）に保存されます。バックアップは「データ」の「書き出し」から。<br>
   取り込み元：<a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> ／
   <a href="https://ja.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>・<a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> ／
@@ -5240,7 +5256,7 @@ async function submitManualIsbn(){
 $('manualAddBtn').addEventListener('click', submitManualIsbn);
 $('manualIsbn').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); submitManualIsbn(); } });
 $('shareAppBtn').addEventListener('click', async function(){
-  var data={title:'視読録リスト', text:'見た作品・読んだ本と蔵書を記録できる無料アプリ', url:APP_URL};
+  var data={title:'視読録', text:'見た作品・読んだ本と蔵書を記録できる無料アプリ', url:APP_URL};
   if(navigator.share){ try{ await navigator.share(data); }catch(e){} return; }
   try{ await navigator.clipboard.writeText(APP_URL); alert('リンクをコピーしました：\n'+APP_URL); }catch(e){ prompt('この URL を共有してください', APP_URL); }
 });
@@ -5378,11 +5394,11 @@ function dataMsg(t){ $('dataMsg').textContent=t; toast(t); }
 $('btnExport').addEventListener('click', function(){
   var json=JSON.stringify({ app:'shidokuroku', formatVersion:1, exportedAt:new Date().toISOString(),
     items:items, deleted:deleted, shelf:shelf, services:myServices, servicesU:servicesU }, null, 2);
-  var name='視読録リスト-'+todayStr()+'.json';
+  var name='視読録-'+todayStr()+'.json';
   var file=null;
   try{ file=new File([json], name, {type:'application/json'}); }catch(e){}
   if(file && navigator.canShare && navigator.canShare({files:[file]}) && /iPhone|iPad|Android/i.test(navigator.userAgent)){
-    navigator.share({files:[file], title:'視読録リストのデータ'}).catch(function(){});
+    navigator.share({files:[file], title:'視読録のデータ'}).catch(function(){});
     return;
   }
   var a=document.createElement('a');
@@ -5398,7 +5414,7 @@ $('fileInput').addEventListener('change', function(e){
   f.text().then(function(text){
     var p;
     try{ p=parseAnyExport(text); }
-    catch(err){ alert('読み込めませんでした。このアプリ・視読録リスト・マイ本棚で書き出したファイルを選んでください。'); return; }
+    catch(err){ alert('読み込めませんでした。このアプリ（視読録）・前の視読録リスト・マイ本棚で書き出したファイルを選んでください。'); return; }
     if(!confirm(p.kind+'のデータ（'+p.items.length+'件）を、今のデータに足し合わせます。よろしいですか？')) return;
     var r=importParsed(p);
     dataMsg(p.kind+'から読み込みました：新しく '+r.added+'件、まとめた '+r.merged+'件');
@@ -5641,7 +5657,7 @@ function buildICS(list){
   var now=stampUTC(new Date());
   var L=[
     'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//KURU77//watchlist//JA','CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH','X-WR-CALNAME:視読録リスト','X-WR-TIMEZONE:Asia/Tokyo',
+    'METHOD:PUBLISH','X-WR-CALNAME:視読録','X-WR-TIMEZONE:Asia/Tokyo',
     'BEGIN:VTIMEZONE','TZID:Asia/Tokyo','BEGIN:STANDARD','DTSTART:19700101T000000',
     'TZOFFSETFROM:+0900','TZOFFSETTO:+0900','TZNAME:JST','END:STANDARD','END:VTIMEZONE'
   ];
@@ -5663,7 +5679,7 @@ function buildICS(list){
     L.push('SUMMARY:'+icsEsc('『'+it.title+'』'+word+(it.reserved?'（予約済み）':'')));
     if(it.ch) L.push('LOCATION:'+icsEsc(it.ch));
     else if(it.reserved && it.shop) L.push('LOCATION:'+icsEsc(it.shop));
-    var desc=[CATS[it.cat].label+' / 視読録リストから追加'];
+    var desc=[CATS[it.cat].label+' / 視読録から追加'];
     if(isBook(it.cat) && (it.author || it.publisher)) desc.push([it.author, it.publisher].filter(Boolean).join(' / '));
     if(it.reserved) desc.push('予約済み'+(it.shop ? '（'+it.shop+'）' : ''));
     if(it.memo) desc.push(it.memo);
@@ -5725,7 +5741,7 @@ function sendToCalendar(list, say){
   var text=buildICS(list), file=null;
   try{ file=new File([text], icsName(), {type:'text/calendar'}); }catch(e){}
   if(file && navigator.canShare && navigator.canShare({files:[file]})){
-    navigator.share({files:[file], title:'視読録リスト'}).then(function(){
+    navigator.share({files:[file], title:'視読録'}).then(function(){
       markCalSent(list);
       say('送りました。カレンダー側で取り込み先を選んでください。');
     }).catch(function(err){
@@ -5828,7 +5844,7 @@ if(IS_NATIVE){
   var guide=document.querySelector('footer a[download]');
   if(guide){
     guide.removeAttribute('download');
-    guide.setAttribute('href', SITE+encodeURIComponent('視読録リスト_使い方ガイド.pdf'));
+    guide.setAttribute('href', SITE+encodeURIComponent('視読録_使い方ガイド.pdf'));
   }
 
   // 端末に直接出す通知はアプリ版でのみ使えるので、その欄もアプリ版でだけ出す
