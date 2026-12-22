@@ -345,6 +345,14 @@
   .gcal-box{margin:8px 0 4px}
   .gcal-box .formfoot{margin-top:6px}
   .gcal-on{font-size:13px;font-weight:700;color:#2b6150;margin:0;overflow-wrap:anywhere}
+  .gcal-list{list-style:none;margin:8px 0 0;padding:0;max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+  .gcal-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .gcal-list li:last-child{border-bottom:0}
+  .gcal-list .gt{flex:1;min-width:0;font-size:13.5px;overflow-wrap:anywhere}
+  .gcal-list .gt small{display:block;color:var(--muted);font-size:12px}
+  .gcal-list .btn{flex:none}
+  .gcal-more{margin-top:10px;font-size:12.5px}
+  .gcal-more summary{cursor:pointer;color:var(--muted)}
   .gcal-err{font-size:12.5px;font-weight:700;color:#c0392b;margin:6px 0 0}
   .tmdb-state{font-size:12.5px;margin:6px 0;color:var(--muted)}
   .tmdb-state.ok{color:#2b6150;font-weight:700}
@@ -969,7 +977,7 @@
         iPhone・iPad・Android では共有シートから <b>FirstSeed カレンダー</b> などへ渡します。
         パソコンでは保存した .ics を Outlook などに取り込んでください。
       </p>
-      <label class="ck-line"><input type="checkbox" id="c-skip" checked> 書き出し済みのものは除く（二重登録よけ）</label>
+      <label class="ck-line"><input type="checkbox" id="c-skip" checked> カレンダーに入れたものは除く（二重登録よけ）</label>
       <div class="formfoot" style="margin-top:8px">
         <button type="button" class="btn primary" id="c-share">カレンダーに送る</button>
         <button type="button" class="btn ghost" id="c-dl">.ics を保存</button>
@@ -6663,6 +6671,8 @@ function updateCalUI(){
   var sent=calTargets().filter(function(it){ return it.cal && it.cal.sig===calSig(it); }).length;
   $('c-share').disabled = $('c-dl').disabled = !list.length;
   $('c-reset').hidden = !items.some(function(it){ return it.cal && it.cal.sig; });
+  var one=calDest()==='google' && (!GC.on || IS_NATIVE);
+  if(one && all){ calMessage(list.length ? 'まだ入れていないものが '+list.length+'件あります。' : 'すべてカレンダーに入れました。'); return; }
   calMessage(!all ? '日付の入った「予定」の作品・本がありません。'
     : (list.length ? list.length+'件を'+(calDest()==='google' ? ' Google カレンダーに入れます。' : '書き出します。') : 'すべて書き出し済みです。')+
       (sent ? '（書き出し済み '+sent+'件）' : '')+
@@ -6710,7 +6720,7 @@ function sendToCalendar(list, say, to){
 var GCAL='https://www.googleapis.com/calendar/v3/calendars', GCAL_SCOPE='https://www.googleapis.com/auth/calendar.app.created';
 var GC_KEY='shidoku.gcal.v1';
 var GC=(function(){ try{ return JSON.parse(localStorage.getItem(GC_KEY)) || {}; }catch(e){ return {}; } })();
-var GS={busy:false, checked:'', msg:'', pending:null, hold:false};
+var GS={opened:{}, more:false, busy:false, checked:'', msg:'', pending:null, hold:false};
 function saveGC(){ try{ localStorage.setItem(GC_KEY, JSON.stringify(GC)); }catch(e){} }
 function gcalTokenOK(){ return !!(GC.token && GC.exp && Date.now()<GC.exp); }
 /* この端末の送り先。選んでいなければ、Android は Google、ほかは今までどおり（.ics） */
@@ -6736,10 +6746,9 @@ function gcalPageUrl(it){
 function openGcalPage(it, say){
   var url=gcalPageUrl(it), B=IS_NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
   if(B && B.open) B.open({url:url}); else window.open(url, '_blank', 'noopener');
+  GS.opened[it.id]=1;
   markCalSent([it]);
-  var m='Google カレンダーの画面を開きました。［保存］を押すと入ります。';
-  if(IS_NATIVE || GC.on || say!==toastSay) say(m);
-  else toast(m+'つなぐと、次からは1タップで入ります。', '🔗 つなぐ', function(){ gcalLogin([]); });
+  say('Google カレンダーの画面を開きました。［保存］を押すと入ります。');
 }
 /* API に渡す予定の中身。patch=true は、入れてある予定の書きかえ用（色など、ほかの項目は変えない） */
 function gcalEvent(it, patch){
@@ -6811,8 +6820,7 @@ function gcalErrText(e){
 function sendToGoogle(list, say){
   if(IS_NATIVE || !GC.on){
     if(list.length===1) openGcalPage(list[0], say);
-    else if(IS_NATIVE) say('アプリ版では、作品の［📆 カレンダーへ］から1件ずつ入れてください。');
-    else gcalLogin(list.map(function(it){ return it.id; }));
+    else say('［追加］を押して、1件ずつ入れてください。');
     return Promise.resolve();
   }
   if(navigator.onLine===false){ say('オフラインです。つながってから、もう一度送ってください。'); return Promise.resolve(); }
@@ -6882,19 +6890,39 @@ function renderGcal(){
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   box.hidden=!g; $('icsNote').hidden=g; $('c-dl').hidden=g;
-  $('c-share').textContent=g ? (GC.on || IS_NATIVE ? 'まとめて Google カレンダーに入れる' : 'つないで、まとめて入れる') : 'カレンダーに送る';
+  $('c-share').hidden=g && (!GC.on || IS_NATIVE);          // つないでいないときは、下の一覧から1件ずつ
+  $('c-share').textContent=g ? 'まとめて Google カレンダーに入れる' : 'カレンダーに送る';
   if(!g) return;
   var err=GS.msg ? '<p class="gcal-err">'+escHTML(GS.msg)+'</p>' : '';
   var same=+notify.days ? '' : '<p class="h-note">「当日」に知らせる設定では、時刻のない作品はお知らせの時刻（'+escHTML(notify.time)+'）の予定として入ります。</p>';
-  if(IS_NATIVE) box.innerHTML='<p class="h-note" style="margin:0">作品の［📆 カレンダーへ］を押すと、内容の入った Google カレンダーの画面が開きます。［保存］を押すと入ります。</p>';
-  else if(GC.on) box.innerHTML='<p class="gcal-on">✓ つながっています'+(GC.email ? '（'+escHTML(GC.email)+'）' : '')+'</p>'+
+  if(GC.on && !IS_NATIVE) box.innerHTML='<p class="gcal-on">✓ つながっています'+(GC.email ? '（'+escHTML(GC.email)+'）' : '')+'</p>'+
     '<p class="h-note" style="margin:4px 0 0">［📆 カレンダーへ］を1回押すだけで、Google カレンダーの中の「視読録」というカレンダーに、お知らせつきで入ります。'+
     '日付を直して送り直すと、同じ予定が書きかわります。</p>'+same+err+
     '<div class="formfoot"><button type="button" class="btn sm ghost" id="gcalOff">つなぐのをやめる</button></div>';
-  else box.innerHTML='<p class="h-note" style="margin:0"><b>そのままでも使えます。</b>［📆 カレンダーへ］を押すと、内容の入った Google カレンダーの画面が開くので、［保存］を押してください。</p>'+
-    '<p class="h-note" style="margin:6px 0 0"><b>つなぐと1タップで入ります。</b>お知らせの時刻もここの設定どおりになり、まとめて入れることもできます。'+
-    'このアプリが作る「視読録」というカレンダーだけを使い、ほかの予定は見ることも変えることもできません。</p>'+err+
-    '<div class="formfoot"><button type="button" class="btn sm" id="gcalOn">🔗 Google カレンダーとつなぐ</button></div>';
+  else{
+    // まだ入れていないもの（と、いま開いたもの）を日付の近い順に並べ、1件ずつ登録画面を開く
+    var skip=$('c-skip').checked, list=calTargets().filter(function(it){
+      return GS.opened[it.id] || !skip || !it.cal || it.cal.sig!==calSig(it);
+    }).sort(function(x,y){ return (x.date+(x.time||''))<(y.date+(y.time||'')) ? -1 : 1; });
+    box.innerHTML='<p class="h-note" style="margin:0">［追加］を押すと、内容の入った Google カレンダーの画面が開きます。<b>［保存］</b>を押したら、ここへ戻って次へどうぞ。'+
+      'お知らせの時刻は、Google カレンダー側の設定どおりになります。</p>'+
+      (list.length ? '<ul class="gcal-list"></ul>' : '')+err+
+      (IS_NATIVE ? '' : '<details class="gcal-more"'+(GS.more || err ? ' open' : '')+'><summary>まとめて入れたい・1タップで入れたいとき（Google 側の設定が必要）</summary>'+
+        '<p class="h-note">このアプリの持ち主が Google Cloud で設定を済ませてあるときだけ使えます。まだのときに押すと、'+
+        '「アクセスをブロック」と出てつながりません。</p>'+
+        '<button type="button" class="btn sm ghost" id="gcalOn">🔗 Google カレンダーとつなぐ</button></details>');
+    list.forEach(function(it){
+      var li=h('li'), tx=h('div','gt',it.title), op=!!GS.opened[it.id];
+      tx.appendChild(h('small', null, (op ? '✓ 画面を開きました　' : '')+fmtDate(it.date,true)+(it.time ? ' '+it.time : '')+' '+relWord(it.cat)));
+      var bt=h('button','btn sm'+(op ? ' ghost' : ' primary'), op ? 'もう一度' : '追加');
+      bt.type='button'; bt.setAttribute('aria-label', it.title+'を Google カレンダーに追加');
+      bt.addEventListener('click', function(){ openGcalPage(it, function(){}); });
+      li.appendChild(tx); li.appendChild(bt);
+      box.querySelector('.gcal-list').appendChild(li);
+    });
+    var mo=box.querySelector('.gcal-more');
+    if(mo) mo.addEventListener('toggle', function(){ GS.more=mo.open; });
+  }
   var a=$('gcalOn'), b=$('gcalOff');
   if(a) a.addEventListener('click', function(){ GS.msg=''; gcalLogin([]); });
   if(b) b.addEventListener('click', function(){
