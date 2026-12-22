@@ -342,6 +342,13 @@
   .src-find{display:flex;gap:6px;margin-bottom:8px}
   .src-find input{flex:1}
   .src-res{display:flex;flex-direction:column;gap:5px;margin:-2px 0 9px;max-height:230px;overflow-y:auto}
+  .tmdb-state{font-size:12.5px;margin:6px 0;color:var(--muted)}
+  .tmdb-state.ok{color:#2b6150;font-weight:700}
+  .tmdb-state.err{color:#c0392b;font-weight:700}
+  .tmdb-how{font-size:12.5px;margin:8px 0}
+  .tmdb-how summary{cursor:pointer;color:var(--accent)}
+  .tmdb-how ol{margin:6px 0 0;padding-left:20px;line-height:1.8}
+  .tmdb-logo{height:11px;width:85px;vertical-align:-1px;margin-right:4px}
   .imp-else{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
   .imp-else .ie-lb{font-size:11.5px;color:var(--muted);margin-right:2px}
   .imp-else a{text-decoration:none}
@@ -842,13 +849,43 @@
 </nav>
 
 <details class="panel" id="dataPanel">
-  <summary>⚙️ 設定・データ（最初の画面・書き出し・引き継ぎ）</summary>
+  <summary>⚙️ 設定・データ（最初の画面・検索のキー・書き出し・引き継ぎ）</summary>
   <div class="help-body">
     <p class="h-lead" style="margin-top:8px">🏠 最初に開いたときの画面</p>
     <div class="seg wide" id="startSeg" role="group" aria-label="最初に開いたときの画面">
       <button type="button" data-start="last">前回の続き</button><button type="button" data-start="video">🎬 映像作品</button><button type="button" data-start="book">📖 書籍</button>
     </div>
     <p class="h-note" style="margin-top:4px">この端末で開いたときに、映像作品と書籍のどちらから始めるかです（端末ごとに決められます。タブは、それぞれ前回見ていたものになります）。</p>
+    <div class="n-block" id="tmdbBlock">
+      <p class="h-lead" style="margin-top:4px">🎞 映画・番組の検索を強くする（TMDB のキー）</p>
+      <p class="h-note" style="margin-top:0">
+        世界最大級の映画データベース <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a> も検索先に加えます。洋画の邦題・日本公開日・ポスターに強くなります。
+        入れなくても、ほかの検索先はこれまでどおり使えます。
+      </p>
+      <p class="tmdb-state" id="tmdbState" role="status"></p>
+      <div class="src-find" id="tmdbForm">
+        <input type="text" id="tmdbKey" placeholder="API キー、または読み取りアクセストークン" aria-label="TMDB のキー" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="button" class="btn sm primary" id="tmdbSave">確かめて保存</button>
+      </div>
+      <div class="formfoot" id="tmdbOn" style="margin-top:6px" hidden>
+        <button type="button" class="btn sm" id="tmdbTest">つながるか確かめる</button>
+        <button type="button" class="btn sm" id="tmdbChange">キーを入れ直す</button>
+        <button type="button" class="btn sm ghost danger" id="tmdbDel">キーを消す</button>
+      </div>
+      <details class="tmdb-how">
+        <summary>キーの取り方（無料）</summary>
+        <ol>
+          <li><a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">TMDB に会員登録</a>して、ログインします。</li>
+          <li><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">設定の「API」</a>を開き、個人利用としてキーを申し込みます。</li>
+          <li>出てきた「API キー」（32文字）か「API リードアクセストークン」（長いほう）のどちらかを、上の欄に貼ります。</li>
+        </ol>
+      </details>
+      <p class="h-note">
+        キーは<b>この端末の中だけ</b>に保存し、書き出しファイルにも同期にも入れません。ほかの端末でも使うときは、その端末でも入れてください。
+        共用のパソコンでは入れないでください。
+      </p>
+      <p class="h-note tmdb-credit"><svg class="tmdb-logo" role="img" aria-label="TMDB" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 273.42 35.52"><defs><linearGradient id="tmdbGrad" y1="17.76" x2="273.42" y2="17.76" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#90cea1"/><stop offset=".56" stop-color="#3cbec9"/><stop offset="1" stop-color="#00b3e5"/></linearGradient></defs><g><path d="M191.85 35.37h63.9a17.67 17.67 0 0017.67-17.67A17.67 17.67 0 00255.75 0h-63.9a17.67 17.67 0 00-17.67 17.7 17.67 17.67 0 0017.67 17.67zm-181.75.05h7.8V6.92H28V0H0v6.9h10.1zm28.1 0H46V8.25h.1l8.95 27.15h6L70.3 8.25h.1V35.4h7.8V0H66.45l-8.2 23.1h-.1L50 0H38.2zM89.14.12h11.7a33.56 33.56 0 018.08 1 18.52 18.52 0 016.67 3.08 15.09 15.09 0 014.53 5.52 18.5 18.5 0 011.67 8.25 16.91 16.91 0 01-1.62 7.58 16.3 16.3 0 01-4.38 5.5 19.24 19.24 0 01-6.35 3.37 24.53 24.53 0 01-7.55 1.15H89.14zm7.8 28.2h4a21.66 21.66 0 005-.55A10.58 10.58 0 00110 26a8.73 8.73 0 002.68-3.35 11.9 11.9 0 001-5.08 9.87 9.87 0 00-1-4.52 9.17 9.17 0 00-2.63-3.18A11.61 11.61 0 00106.22 8a17.06 17.06 0 00-4.68-.63h-4.6zM133.09.12h13.2a32.87 32.87 0 014.63.33 12.66 12.66 0 014.17 1.3 7.94 7.94 0 013 2.72 8.34 8.34 0 011.15 4.65 7.48 7.48 0 01-1.67 5 9.13 9.13 0 01-4.43 2.82V17a10.28 10.28 0 013.18 1 8.51 8.51 0 012.45 1.85 7.79 7.79 0 011.57 2.62 9.16 9.16 0 01.55 3.2 8.52 8.52 0 01-1.2 4.68 9.32 9.32 0 01-3.1 3 13.38 13.38 0 01-4.27 1.65 22.5 22.5 0 01-4.73.5h-14.5zm7.8 14.15h5.65a7.65 7.65 0 001.78-.2 4.78 4.78 0 001.57-.65 3.43 3.43 0 001.13-1.2 3.63 3.63 0 00.42-1.8A3.3 3.3 0 00151 8.6a3.42 3.42 0 00-1.23-1.13A6.07 6.07 0 00148 6.9a9.9 9.9 0 00-1.85-.18h-5.3zm0 14.65h7a8.27 8.27 0 001.83-.2 4.67 4.67 0 001.67-.7 3.93 3.93 0 001.23-1.3 3.8 3.8 0 00.47-1.95 3.16 3.16 0 00-.62-2 4 4 0 00-1.58-1.18 8.23 8.23 0 00-2-.55 15.12 15.12 0 00-2.05-.15h-5.9z" fill="url(#tmdbGrad)"/></g></svg> This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </div>
     <div class="n-block">
     <p class="h-lead" style="margin-top:4px">💾 書き出し・読み込み</p>
     <p class="h-note" style="margin-top:8px">
@@ -964,6 +1001,9 @@
             <td><code>https://www.wikidata.org/wiki/Q21697406</code><br><code>Q21697406</code></td></tr>
         <tr><th>Bangumi</th>
             <td><code>https://bgm.tv/subject/657284</code></td></tr>
+        <tr><th>TMDB</th>
+            <td><code>https://www.themoviedb.org/movie/157336</code>
+                <span class="h-note">「設定・データ」で TMDB のキーを入れたときだけ</span></td></tr>
         <tr><th>本の ISBN</th>
             <td><code>9784167158057</code>　<code>978-4-16-715805-7</code>
                 <span class="h-note">本の裏表紙のバーコードの上にある 978 から始まる13桁（古い本は10桁）</span></td></tr>
@@ -1193,7 +1233,7 @@
      target="_blank" rel="noopener" download="視読録_使い方ガイド.pdf"><b>📄 使い方ガイド（PDF）</b></a><br>
   データはこのブラウザの中（同期を使うなら、あなたの Google ドライブにも）に保存されます。バックアップは「データ」の「書き出し」から。<br>
   取り込み元：<a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> ／
-  <a href="https://ja.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>・<a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>・<a href="https://bgm.tv" target="_blank" rel="noopener">Bangumi</a>・<a href="https://jpsearch.go.jp" target="_blank" rel="noopener">ジャパンサーチ</a> ／
+  <a href="https://ja.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>・<a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>・<a href="https://bgm.tv" target="_blank" rel="noopener">Bangumi</a>・<a href="https://jpsearch.go.jp" target="_blank" rel="noopener">ジャパンサーチ</a>・<a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>（キーを入れたとき） ／
   本：<a href="https://ci.nii.ac.jp/books/" target="_blank" rel="noopener">CiNii Books</a>・<a href="https://ndlsearch.ndl.go.jp/" target="_blank" rel="noopener">国立国会図書館サーチ</a>・<a href="https://openbd.jp/" target="_blank" rel="noopener">openBD</a>・<a href="https://books.google.co.jp/" target="_blank" rel="noopener">Google Books</a>・<a href="https://openlibrary.org/" target="_blank" rel="noopener">Open Library</a><br>
   <a href="privacy.html">プライバシーポリシー</a>
 </footer>
@@ -2235,6 +2275,131 @@ function bgmById(id){
   }).then(function(d){ var r=toResultBgm(d); return r ? [r] : []; });
 }
 
+/* --------- TMDB（themoviedb.org）：利用者が自分のキーを入れたときだけ使う ---------
+   キーは2種類あり、どちらでもよい。
+     ・API キー（32文字の英数字）          → api_key として住所に付ける（TMDB の決まりの渡し方）
+     ・API リードアクセストークン（eyJ…）  → Authorization ヘッダーで渡す
+   キーはこの端末の localStorage だけに置く。書き出し（btnExport）と同期（Drive）には入れない。 */
+var TMDB_API='https://api.themoviedb.org/3/', TMDB_KEY='shidoku.tmdb.v1', tmdbBad=false;
+function tmdbGet(){ try{ return localStorage.getItem(TMDB_KEY)||''; }catch(e){ return ''; } }
+/* 貼ったものからキーだけを取り出す（前後の空白・引用符・「Bearer 」を外す）。形が違えば '' */
+function tmdbClean(v){
+  v=String(v||'').trim().replace(/^Bearer\s+/i,'').replace(/^["'「]+|["'」]+$/g,'').trim();
+  if(/^[0-9a-f]{32}$/i.test(v)) return v.toLowerCase();
+  return /^eyJ[\w\-]+\.[\w\-]+\.[\w\-]+$/.test(v) ? v : '';
+}
+function tmdbFetch(path, params, key){
+  key=key||tmdbGet();
+  if(!key) return Promise.reject(new Error('TMDB のキーが入っていません。「設定・データ」で入れられます'));
+  var q=Object.keys(params||{}).map(function(k){ return k+'='+encodeURIComponent(params[k]); }), opt={};
+  if(key.indexOf('eyJ')===0) opt.headers={Authorization:'Bearer '+key}; else q.push('api_key='+key);
+  return fetch(TMDB_API+path+(q.length?'?'+q.join('&'):''), opt).then(function(r){
+    if(r.status===401){ var e=new Error('TMDB のキーが使えませんでした'); e.badKey=true; throw e; }
+    if(!r.ok) throw new Error('TMDB '+r.status);
+    return r.json();
+  });
+}
+function toResultTmdb(d, type){
+  var movie=type==='movie', title=movie ? d.title : d.name, orig=movie ? d.original_title : d.original_name;
+  if(!title) return null;
+  var ids=d.genre_ids || (d.genres||[]).map(function(g){ return g.id; });
+  var anime=ids.indexOf(16)>-1, date=(movie ? d.release_date : d.first_air_date)||'';
+  return { src:'tmdb', srcLabel:'TMDB', id:type+'-'+d.id, tmdb:{type:type, id:d.id}, title:title,
+    aliases:orig && orig!==title ? [orig] : [], cat:movie ? 'movie' : (anime ? 'anime' : 'tv'), format:movie?'MOVIE':'TV',
+    date:/^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '', year:date ? +date.slice(0,4) : null, exactJp:false,
+    runtime:null, episodes:'', directors:'', networks:'', official:'', links:[],
+    cover:d.poster_path ? 'https://image.tmdb.org/t/p/w92'+d.poster_path : '',
+    url:'https://www.themoviedb.org/'+type+'/'+d.id+'?language=ja-JP', isAnime:anime,
+    kind:movie ? (anime ? '劇場版アニメ' : '映画') : (anime ? 'アニメ' : 'ドラマ・番組') };
+}
+function tmdbSearch(q, mode){
+  var par={query:q.base, language:'ja-JP', include_adult:'false', page:1};
+  return Promise.all([
+    tmdbFetch('search/movie', Object.assign({region:'JP'}, par)),
+    tmdbFetch('search/tv', par)
+  ]).then(function(a){
+    tmdbBad=false;
+    var out=(a[0].results||[]).slice(0,12).map(function(d){ return toResultTmdb(d,'movie'); })
+      .concat((a[1].results||[]).slice(0,10).map(function(d){ return toResultTmdb(d,'tv'); })).filter(Boolean);
+    return mode==='anime' ? out.filter(function(r){ return r.isAnime; }) : out;
+  }, function(e){ tmdbBad=!!e.badKey; throw e; });
+}
+/* 選んだ作品のくわしい情報（日本での公開日・上映時間・監督・放送局）を足す。もう分かっている項目は変えない */
+function tmdbEnrich(r){
+  var t=r.tmdb, movie=t.type==='movie';
+  return tmdbFetch(t.type+'/'+t.id, {language:'ja-JP', append_to_response:movie ? 'credits,release_dates' : 'credits'}).then(function(d){
+    if(movie){
+      var jp=((d.release_dates&&d.release_dates.results)||[]).filter(function(x){ return x.iso_3166_1==='JP'; })[0], best='';
+      // 3=劇場公開 2=限定公開 4=配信 1=プレミア。6=テレビ放送と5=ソフト発売は使わない
+      [3,2,4,1].some(function(k){
+        best=((jp&&jp.release_dates)||[]).filter(function(x){ return x.type===k && x.release_date; })
+          .map(function(x){ return x.release_date.slice(0,10); }).sort()[0]||'';
+        return !!best;
+      });
+      if(best && !(r.exactJp && r.date)){ r.date=best; r.year=+best.slice(0,4); r.exactJp=true; }
+      if(!r.runtime && d.runtime) r.runtime=d.runtime;
+      if(!r.directors) r.directors=((d.credits&&d.credits.crew)||[]).filter(function(c){ return c.job==='Director'; })
+        .slice(0,2).map(function(c){ return c.name; }).join('・');
+    }else{
+      if(!r.networks && d.networks && d.networks[0]) r.networks=d.networks[0].name;
+      if(!r.episodes && d.number_of_episodes) r.episodes=d.number_of_episodes;
+      if(r.src==='tmdb' && r.cat==='anime' && d.number_of_seasons) r.seasons=d.number_of_seasons;
+    }
+    if(!r.official && /^https?:\/\//.test(d.homepage||'')) r.official=d.homepage;
+    return r;
+  });
+}
+function tmdbById(type, id){
+  return tmdbFetch(type+'/'+id, {language:'ja-JP'}).then(function(d){
+    var r=toResultTmdb(d, type);
+    if(!r) return [];
+    r.sub=videoSub(r);
+    return [r];
+  });
+}
+/* 設定画面 */
+var tmdbEdit=false;
+function renderTmdb(msg, cls){
+  var k=tmdbGet(), st=$('tmdbState');
+  $('tmdbForm').hidden=!!k && !tmdbEdit; $('tmdbOn').hidden=!k;
+  st.className='tmdb-state '+(cls||(k?'ok':''));
+  st.textContent=msg || (k ? '✓ 設定済み（末尾 …'+k.slice(-4)+'）。検索のときに TMDB も使います。' : '未設定');
+}
+function tmdbCheck(key){ return within(tmdbFetch('configuration', {}, key), 10000); }
+function setupTmdb(){
+  var inp=$('tmdbKey'), save=$('tmdbSave');
+  save.addEventListener('click', function(){
+    if(!inp.value.trim()){ renderTmdb('キーを貼ってから押してください。','err'); inp.focus(); return; }
+    var key=tmdbClean(inp.value);
+    if(!key){ renderTmdb('キーの形が違うようです。「API キー」（英数字32文字）か「API リードアクセストークン」（eyJ で始まる長い文字）を、途中で切れないように貼ってください。','err'); return; }
+    save.disabled=true; renderTmdb('TMDB に確かめています…','wait');
+    tmdbCheck(key).then(function(){
+      try{ localStorage.setItem(TMDB_KEY, key); }catch(e){ renderTmdb('この端末に保存できませんでした。ブラウザの設定（プライベートモードなど）をご確認ください。','err'); return; }
+      inp.value=''; tmdbBad=false; tmdbEdit=false; renderTmdb();
+    }, function(e){
+      renderTmdb(e.badKey ? 'このキーは TMDB で使えませんでした。もう一度コピーして貼り直してください（取ったばかりのキーは、使えるまで少しかかることがあります）。'
+                          : 'TMDB につながらなかったので、まだ保存していません。通信を確かめて、もう一度押してください。','err');
+    }).then(function(){ save.disabled=false; });
+  });
+  inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); save.click(); } });
+  $('tmdbTest').addEventListener('click', function(){
+    renderTmdb('TMDB に確かめています…','wait');
+    tmdbCheck().then(function(){ tmdbBad=false; renderTmdb('✓ つながりました。検索のときに TMDB も使います。','ok'); },
+      function(e){ renderTmdb(e.badKey ? 'このキーは使えなくなっています。入れ直すか、消してください。' : 'TMDB につながりませんでした。通信をご確認ください。','err'); });
+  });
+  $('tmdbChange').addEventListener('click', function(){
+    tmdbEdit=true;
+    renderTmdb('新しいキーを貼ってください。保存するまでは、今のキーをそのまま使います。','wait');
+    inp.focus();
+  });
+  $('tmdbDel').addEventListener('click', function(){
+    if(!confirm('TMDB のキーをこの端末から消しますか？\n検索先から TMDB が外れます。登録した作品は消えません。')) return;
+    try{ localStorage.removeItem(TMDB_KEY); }catch(e){}
+    tmdbBad=false; tmdbEdit=false; renderTmdb('キーを消しました。');
+  });
+  renderTmdb();
+}
+
 /* --------- 国立映画アーカイブ（ジャパンサーチ経由）：昔の日本映画に強い --------- */
 var JPS_API='https://jpsearch.go.jp/api/item/search/jps-cross?size=20&f-db=nfad&keyword=';
 function nfadSearch(q){
@@ -2472,7 +2637,7 @@ function mergeResults(q, list){
     if(r.date && (!o.date || (!o.exactJp && r.exactJp) || (/-01-01$/.test(o.date) && !/-01-01$/.test(r.date)))){ o.date=r.date; o.exactJp=r.exactJp; }
     if(!o.year && y(r)) o.year=y(r);
     if(!/[ぁ-んァ-ヶ一-龠]/.test(o.title) && /[ぁ-んァ-ヶ]/.test(r.title)) o.title=r.title;
-    ['cover','runtime','episodes','directors','networks','official','inPage'].forEach(function(f){ if(!o[f] && r[f]) o[f]=r[f]; });
+    ['cover','runtime','episodes','directors','networks','official','inPage','tmdb'].forEach(function(f){ if(!o[f] && r[f]) o[f]=r[f]; });
     if((!o.links || !o.links.length) && r.links && r.links.length) o.links=r.links;
     o.aliases=(o.aliases||[]).concat(r.aliases||[]);
   });
@@ -2519,10 +2684,11 @@ function videoSearch(term, mode, onPart){
   wiki.then(function(){ wikiDone=true; });
   var fast=Promise.all([
     mode==='wiki' ? none : run('AniList', alSearch(q.base)),
+    tmdbGet() ? run('TMDB', tmdbSearch(q, mode)) : none,
     run('Bangumi', bgmSearch(q.base, mode==='anime' ? [2] : [2,6])),
     mode==='anime' ? none : run('国立映画アーカイブ', nfadSearch(q))
   ]).then(function(a){
-    a=a[0].concat(a[1], a[2]);
+    a=a[0].concat(a[1], a[2], a[3]);
     if(!wikiDone && onPart && a.length) onPart(finish(a));      // Wikipedia を待たずに、先に出す
     return a;
   });
@@ -2785,6 +2951,7 @@ function parseRef(s){
   if((m=/^anilist:(\d+)$/i.exec(s)))                  return {kind:'anilist', id:m[1]};
   if((m=/myanimelist\.net\/anime\/(\d+)/i.exec(s)))   return {kind:'mal', id:m[1]};
   if((m=/^mal:(\d+)$/i.exec(s)))                      return {kind:'mal', id:m[1]};
+  if((m=/themoviedb\.org\/(movie|tv)\/(\d+)/i.exec(s))) return {kind:'tmdb', id:m[2], type:m[1].toLowerCase()};
   if((m=/(?:bgm\.tv|bangumi\.tv|chii\.in)\/subject\/(\d+)/i.exec(s))) return {kind:'bgm', id:m[1]};
   if((m=/wikidata\.org\/(?:wiki|entity)\/(Q\d+)/i.exec(s))) return {kind:'wikidata', id:m[1]};
   if((m=/^(Q\d+)$/i.exec(s)))                         return {kind:'wikidata', id:m[1].toUpperCase()};
@@ -2832,6 +2999,7 @@ function runImport(){
     else if(ref.kind==='mal')     p=alById(ref.id,true);
     else if(ref.kind==='wikidata')p=wdByIds([ref.id]);
     else if(ref.kind==='bgm')     p=bgmById(ref.id);
+    else if(ref.kind==='tmdb')    p=tmdbById(ref.type, ref.id);
     else                          p=wikiByTitle(ref.id);
   }else if(src==='book'){
     p=bookSearch(term);
@@ -2848,7 +3016,9 @@ function runImport(){
     if(seq!==impSeq) return;
     $('imp-go').disabled=false;
     if(video) showElsewhere(term);
-    var note=!failed.length ? '' : (wait && /Wiki/.test(failed.join())
+    var bad=video && tmdbBad && failed.indexOf('TMDB')>-1;
+    if(bad) failed=failed.filter(function(x){ return x!=='TMDB'; });
+    var note=(bad ? '（TMDB のキーが使えませんでした。「設定・データ」で確かめてください）' : '')+(!failed.length ? '' : wait && /Wiki/.test(failed.join())
       ? '（Wikipedia が混み合っているため、約'+wait+'秒後にもう一度検索すると増えることがあります）'
       : '（'+failed.join('・')+' からは返事がありませんでした）');
     if(!res || !res.length){
@@ -2898,7 +3068,20 @@ function showResults(res){
   });
 }
 
+var applySeq=0;
 function applyResult(r, btn){
+  var my=++applySeq;
+  // TMDB にもある作品なら、日本での公開日・監督などを先に取ってから入れる（アニメの期は AniList のほうが正確なのでそのまま）
+  if(r.tmdb && !r.tmdbDone && tmdbGet() && (r.src==='tmdb' || r.cat!=='anime')){
+    r.tmdbDone=true;
+    setStatus('「'+r.title+'」のくわしい情報を取っています…');
+    if(btn) btn.disabled=true;
+    within(tmdbEnrich(r), 6000).catch(function(){}).then(function(){
+      if(btn) btn.disabled=false;
+      if(my===applySeq) applyResult(r, btn);
+    });
+    return;
+  }
   // 前に選んだ作品の値が残らないよう、取り込みが埋める欄はいったん空にする
   openForm();
   $('f-seasons').value=''; $('f-seen').value=''; $('f-ch').value='';
@@ -2987,6 +3170,7 @@ function applyResult(r, btn){
   }else{
     if(r.directors) notes.unshift('監督 '+r.directors);
     if(r.networks) $('f-ch').value=r.networks;
+    if(r.seasons) $('f-seasons').value=Math.round(r.seasons);
     if(notes.length) $('f-memo').value=notes.join(' / ');
     setStatus('「'+r.title+'」を読み込みました。'+(!r.date && r.year ? '日付は '+r.year+'年としか分からないので、必要なら足してください。' : ''));
   }
@@ -3025,6 +3209,7 @@ function srcName(ref){
   if(ref.indexOf('anilist')===0)  return 'AniList';
   if(ref.indexOf('wikidata')===0 || ref.indexOf('jawiki')===0) return 'Wikipedia';
   if(ref.indexOf('bgm')===0)      return 'Bangumi';
+  if(ref.indexOf('tmdb')===0)     return 'TMDB';
   if(ref.indexOf('nfad')===0)     return '国立映画アーカイブ';
   if(ref.indexOf('cinii')===0)    return 'CiNii Books';
   if(ref.indexOf('ndl')===0)      return '国会図書館';
@@ -6983,6 +7168,9 @@ function attachClear(inp){
   wrap.appendChild(b);
 }
 ['imp-q','search','manualIsbn'].forEach(function(id){ attachClear($(id)); });
+
+setupTmdb();
+attachClear($('tmdbKey'));
 
 /* ================= 起動 ================= */
 takeOAuthReturn();        // Google から戻ってきたところならトークンを受け取る
