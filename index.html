@@ -595,6 +595,16 @@
   .own-sub{margin-top:8px;padding-top:8px;border-top:1px dashed #cfe3d8}
   .own-sub .locchips{border-bottom:none;margin-bottom:4px}
   .own-sub .seg button.on{background:#2b6150}
+  /* 書籍の絞り込み（7つ）。広い画面では1行、狭い画面では4つずつ2行 */
+  .readseg{display:grid;grid-template-columns:repeat(7,auto);gap:0;background:#fff;border-color:#d6e6dd;width:100%}
+  /* 区切り線は右と下の影で引く（2行目が空いても、空いた所に色が出ない） */
+  .readseg button{background:#fff;white-space:nowrap;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:4px;
+                  box-shadow:1px 0 0 #d6e6dd, 0 1px 0 #d6e6dd}
+  .readseg button+button{border-left:none}
+  .readseg .count{font-size:10.5px;color:var(--muted);font-weight:400}
+  .readseg button.on .count{color:#d5e8df}
+  @media(max-width:600px){ .readseg{grid-template-columns:repeat(4,1fr)} .readseg button{padding:6px 3px;font-size:12px} }
+  .own-sub .locchips[hidden]{display:none}
   .own-sort{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12.5px;color:#3f5a4f}
   .own-sort label{font-weight:700}
   .own-sort select{width:auto;flex:0 1 auto;padding:5px 8px;background:#fff}
@@ -1144,8 +1154,9 @@
   </div>
   <div class="own-sub" id="ownSub" hidden>
     <div class="locchips" id="locChips"></div>
-    <div class="seg" id="readSeg" role="group" aria-label="読書の状態">
-      <button type="button" data-r="all" class="on">すべて</button><button type="button" data-r="unread">未読</button><button type="button" data-r="reading">読書中</button><button type="button" data-r="done">読了</button>
+    <!-- 書籍の絞り込み：読書の状態と、お気に入り・発売予定・記録あり（書籍では上のタブの代わり） -->
+    <div class="seg readseg" id="readSeg" role="group" aria-label="読書の状態などで絞り込み">
+      <button type="button" data-r="all" class="on">すべて<span class="count" id="rcAll"></span></button><button type="button" data-r="unread">未読<span class="count" id="rcUnread"></span></button><button type="button" data-r="reading">読書中<span class="count" id="rcReading"></span></button><button type="button" data-r="done">読了<span class="count" id="rcDone"></span></button><button type="button" data-r="fav">🔖 お気に入り<span class="count" id="rcFav"></span></button><button type="button" data-r="sched">📅 発売予定<span class="count" id="rcSched"></span></button><button type="button" data-r="notes">📝 記録あり<span class="count" id="rcNotes"></span></button>
     </div>
   </div>
 </div>
@@ -1387,7 +1398,24 @@ if(tab==='owned' || tab==='wish'){ ui.own=tab; tab='all'; ui.tabs[ui.domain]=tab
 if(ui.tabs.book==='owned' || ui.tabs.book==='wish') ui.tabs.book='all';
 function saveUI(){ try{ localStorage.setItem(UIKEY, JSON.stringify(ui)); }catch(e){} }
 /* 最後に見ていたタブを、映像・書籍それぞれ覚えておく */
-function rememberTab(){ ui.tabs[ui.domain]=tab; saveUI(); }
+function rememberTab(){ ui.tabs[ui.domain] = ui.domain==='book' ? bookFilterKey() : tab; saveUI(); }
+/* 書籍では上のタブを出さず、まとめ窓の［すべて・未読・読書中・読了・お気に入り・発売予定・記録あり］で絞る。
+   お気に入り・発売予定・記録ありは tab、未読・読書中・読了は shelfView.read に入れ、片方は必ず 'all' にする */
+var BOOK_TAB_KEYS=['fav','sched','notes'], READ_KEYS=['unread','reading','done'];
+function bookFilterKey(){ return tab!=='all' ? tab : (shelfView.read||'all'); }
+function normBookTab(){
+  if(ui.domain!=='book') return;
+  if(READ_KEYS.indexOf(tab)>-1){ shelfView.read=tab; tab='all'; }   // 覚えていた値（または「読んだ」）
+  else if(tab!=='all' && BOOK_TAB_KEYS.indexOf(tab)<0){ tab='all'; shelfView.read='all'; }   // 「いつか」などは無くなった
+  if(tab!=='all') shelfView.read='all';
+}
+function setBookFilter(k){
+  if(READ_KEYS.indexOf(k)>-1){ tab='all'; shelfView.read=k; }
+  else { tab = BOOK_TAB_KEYS.indexOf(k)>-1 ? k : 'all'; shelfView.read='all'; }
+  rememberTab();
+  if(!editingId){ $('f-status').value=defaultStatus(); syncFormRows(); }
+  render();
+}
 function inDomain(it){ return isBook(it.cat)===(ui.domain==='book'); }
 var editingId = null;
 
@@ -2856,6 +2884,8 @@ function renderTabs(){
   var nav=$('tabs'); nav.textContent='';
   var bkd=ui.domain==='book';
   $('imp-scan').hidden=!bkd;
+  nav.hidden=bkd;            // 書籍ではまとめ窓の中で絞るので、タブは出さない
+  if(bkd) return;
   TABS.forEach(function(t){
     if(t.book && !bkd) return;
     var b=document.createElement('button');
@@ -3290,7 +3320,7 @@ function renderList(){
     appendGroup(area, list, null);
   }
 }
-function render(){ renderTabs(); renderShelfBar(); renderList(); }
+function render(){ normBookTab(); renderTabs(); renderShelfBar(); renderList(); }
 
 $('search').addEventListener('input', renderList);
 $('catFilter').addEventListener('change', renderList);
@@ -4215,7 +4245,6 @@ function renderSortUI(){
 function setOwn(v){
   if(ui.own===v) return;
   ui.own=v;
-  if(v!=='all' && tab!=='fav' && tab!=='notes') tab='all';   // 持っている本をまず全部見せる
   rememberTab(); saveUI();
   if(!editingId){ $('f-own').value = shelfMode()||''; $('f-status').value=defaultStatus(); syncFormRows(); }
   render();
@@ -4731,7 +4760,8 @@ function addPending(){
   pending=null;
   hideModal('confirmModal');
   ui.domain='book'; saveUI();
-  if(pendingDest){ ui.own=pendingDest; tab='all'; } else { ui.own='all'; if(!STATUS[tab]) tab=it.status; }
+  // 登録した本が見えるよう、絞り込みを「すべて」に戻す
+  ui.own = pendingDest || 'all'; tab='all'; shelfView.read='all';
   rememberTab(); saveUI();
   save(); render();
   toast('「'+it.title+'」を登録しました', '📝 記録をひらく', function(){ $('toast').hidden=true; openSheet(it.id); });
@@ -5001,7 +5031,7 @@ function renderShelfBar(){
     var on=b.dataset.own===(ui.own||'all');
     b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false');
   });
-  $('ownSub').hidden=!owned;
+  $('ownSub').hidden=false;
   renderSortUI();
   // 置き場所（蔵書のタブのとき）
   var lc=$('locChips'); lc.textContent=''; lc.hidden=!owned;
@@ -5016,8 +5046,20 @@ function renderShelfBar(){
       lc.appendChild(b);
     });
   }
-  $('readSeg').hidden=!owned;
-  [].forEach.call(document.querySelectorAll('#readSeg button'), function(b){ b.classList.toggle('on', b.dataset.r===shelfView.read); });
+  $('readSeg').hidden=false;
+  var fk=bookFilterKey();
+  [].forEach.call(document.querySelectorAll('#readSeg button'), function(b){
+    var on=b.dataset.r===fk; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  var mine=items.filter(function(b){ return isBook(b.cat) && ownMatch(b); });
+  var cnt=function(f){ return String(mine.filter(f).length); };
+  $('rcAll').textContent=mine.length;
+  $('rcUnread').textContent=cnt(function(b){ return readState(b)==='unread'; });
+  $('rcReading').textContent=cnt(function(b){ return readState(b)==='reading'; });
+  $('rcDone').textContent=cnt(function(b){ return readState(b)==='done'; });
+  $('rcFav').textContent=cnt(function(b){ return b.fav; });
+  $('rcSched').textContent=cnt(function(b){ return b.status==='sched'; });
+  $('rcNotes').textContent=cnt(function(b){ return (b.notes||[]).length; });
   var gs=$('genreFilter'); gs.textContent='';
   gs.appendChild(new Option('全ジャンル','all'));
   genreTree().forEach(function(t){
@@ -5031,10 +5073,8 @@ function renderShelfBar(){
 }
 function shelfFilter(it){
   if(!isBook(it.cat)) return true;
-  if(shelfMode()==='owned'){
-    if(shelfView.loc!=='all' && it.loc!==shelfView.loc) return false;
-    if(shelfView.read!=='all' && readState(it)!==shelfView.read) return false;
-  }
+  if(shelfMode()==='owned' && shelfView.loc!=='all' && it.loc!==shelfView.loc) return false;
+  if(shelfView.read!=='all' && readState(it)!==shelfView.read) return false;
   var g=genresOf(it);
   if(shelfView.genre==='none'){ if(g.length) return false; }
   else if(shelfView.genre!=='all' && !inGenre(it, shelfView.genre)) return false;   // 親を選べば、その下のジャンルの本も出す
@@ -5042,7 +5082,7 @@ function shelfFilter(it){
   return true;
 }
 [].forEach.call(document.querySelectorAll('#readSeg button'), function(b){
-  b.addEventListener('click', function(){ shelfView.read=b.dataset.r; render(); });
+  b.addEventListener('click', function(){ setBookFilter(b.dataset.r); });
 });
 $('genreFilter').addEventListener('change', function(){ shelfView.genre=$('genreFilter').value; render(); });
 $('kuBtn').addEventListener('click', function(){ shelfView.ku=!shelfView.ku; render(); });
