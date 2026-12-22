@@ -342,6 +342,10 @@
   .src-find{display:flex;gap:6px;margin-bottom:8px}
   .src-find input{flex:1}
   .src-res{display:flex;flex-direction:column;gap:5px;margin:-2px 0 9px;max-height:230px;overflow-y:auto}
+  .gcal-box{margin:8px 0 4px}
+  .gcal-box .formfoot{margin-top:6px}
+  .gcal-on{font-size:13px;font-weight:700;color:#2b6150;margin:0;overflow-wrap:anywhere}
+  .gcal-err{font-size:12.5px;font-weight:700;color:#c0392b;margin:6px 0 0}
   .tmdb-state{font-size:12.5px;margin:6px 0;color:var(--muted)}
   .tmdb-state.ok{color:#2b6150;font-weight:700}
   .tmdb-state.err{color:#c0392b;font-weight:700}
@@ -954,10 +958,16 @@
     <div class="n-block">
       <p class="h-lead" style="margin-top:4px">📅 カレンダーに入れて、カレンダーに知らせてもらう</p>
       <p class="h-note" style="margin-top:0">
-        「予定」の作品・本を、通知つきの予定としてカレンダーに書き出します。
-        iPhone なら共有シートから <b>FirstSeed カレンダー</b> などへ、パソコンなら保存した .ics を
-        Google カレンダーや Outlook に取り込んでください。カレンダーが同期していれば、
-        iPhone・iPad・パソコンのどれにも通知が届きます。
+        「予定」の作品・本を、お知らせつきの予定としてカレンダーに入れます。
+        カードの［📆 カレンダーへ］なら、1件ずつ入れられます。まず、この端末での送り先を選んでください。
+      </p>
+      <div class="seg wide" id="calDest" role="group" aria-label="カレンダーの送り先">
+        <button type="button" data-to="google">Google カレンダー</button><button type="button" data-to="ics">ほかのカレンダー</button>
+      </div>
+      <div id="gcalBox" class="gcal-box"></div>
+      <p class="h-note" id="icsNote">
+        iPhone・iPad・Android では共有シートから <b>FirstSeed カレンダー</b> などへ渡します。
+        パソコンでは保存した .ics を Outlook などに取り込んでください。
       </p>
       <label class="ck-line"><input type="checkbox" id="c-skip" checked> 書き出し済みのものは除く（二重登録よけ）</label>
       <div class="formfoot" style="margin-top:8px">
@@ -3792,7 +3802,7 @@ function makeItemEl(it){
     var sent=it.cal && it.cal.sig===calSig(it);
     addBtn('📆', sent ? 'カレンダー済み' : 'カレンダーへ', sent ? 'ghost' : '',
       function(){ sendToCalendar([it], toastSay); },
-      sent ? 'カレンダーに書き出し済み（もう一度入れることもできます）' : relWord(it.cat)+'日をカレンダーに入れる');
+      sent ? 'カレンダーに書き出し済み（もう一度入れることもできます）' : relWord(it.cat)+'日を'+(calDest()==='google' ? ' Google ' : '')+'カレンダーに入れる');
   }
   if(it.status!=='done'){
     addBtn('✅', seeWord(it.cat),'',function(){
@@ -4290,7 +4300,8 @@ function renderSheet(opts){
     it.fav=!it.fav; save(); render(); renderSheet({keepScroll:true});
   }));
   if(it.status==='sched' && it.date && daysUntil(it.date)>=0){
-    links.appendChild(btn('📆 カレンダーへ', 'svc', function(){ sendToCalendar([it], toastSay); }));
+    links.appendChild(btn('📆 Google カレンダーへ', 'svc', function(){ sendToCalendar([it], toastSay, 'google'); }));
+    links.appendChild(btn('📆 ほかのカレンダーへ', 'svc', function(){ sendToCalendar([it], toastSay, 'ics'); }));
   }
   links.appendChild(btn('🗑 削除', 'svc', function(){
     var nn=(it.notes||[]).length;
@@ -6390,6 +6401,7 @@ function renderLegacy(){
    手段は2つ。どちらも「放送予定」に入っていて日付のある作品が対象。
    ① カレンダー（Web 版・アプリ版とも）
       通知（VALARM）つきの予定として .ics に書き出し、カレンダーに取り込んでもらう。
+      （Google カレンダーには、つなげば直接、つながなければ登録画面を開いて入れる。①-2）
       カレンダーが端末間で同期していれば、iPhone・iPad・パソコンのどれにも届く。
       ブラウザには「閉じていても決まった時刻に届く通知」を出す仕組みがなく、
       サーバーを持たないこのアプリでは、これがいちばん確実。
@@ -6633,7 +6645,9 @@ function markCalSent(list){
   var now=Date.now();
   list.forEach(function(it){
     var changed = it.cal && it.cal.sig!==calSig(it);
+    var g=it.cal && it.cal.g;
     it.cal={ sig:calSig(it), at:now, seq: it.cal ? ((it.cal.seq||0)+(changed?1:0)) : 0 };
+    if(g) it.cal.g=g;                       // Google カレンダーに入れてある印は残す（二重に入れないため）
   });
   save(); render();
 }
@@ -6644,12 +6658,13 @@ function icsName(){
 function calMessage(msg){ $('calStatus').textContent=msg; }
 function updateCalUI(){
   if(!$('calStatus')) return;
+  renderGcal();
   var all=calTargets().length, list=calPending($('c-skip').checked);
   var sent=calTargets().filter(function(it){ return it.cal && it.cal.sig===calSig(it); }).length;
   $('c-share').disabled = $('c-dl').disabled = !list.length;
-  $('c-reset').hidden = !items.some(function(it){ return it.cal; });
+  $('c-reset').hidden = !items.some(function(it){ return it.cal && it.cal.sig; });
   calMessage(!all ? '日付の入った「予定」の作品・本がありません。'
-    : (list.length ? list.length+'件を書き出します。' : 'すべて書き出し済みです。')+
+    : (list.length ? list.length+'件を'+(calDest()==='google' ? ' Google カレンダーに入れます。' : '書き出します。') : 'すべて書き出し済みです。')+
       (sent ? '（書き出し済み '+sent+'件）' : '')+
       ' 通知は'+(['当日','前日'][+notify.days]||(notify.days+'日前'))+'の'+notify.time+'に出ます。');
 }
@@ -6665,9 +6680,10 @@ function downloadICS(text, list, say){
 }
 /* 予定を .ics にしてカレンダーへ渡す（iPhone などは共有シート、ほかは保存）。
    お知らせの欄からまとめて送るときも、カードから1件だけ送るときも、ここを通る */
-function sendToCalendar(list, say){
+function sendToCalendar(list, say, to){
   say=say||calMessage;
   if(!list.length) return;
+  if((to||calDest())==='google'){ sendToGoogle(list, say); return; }
   var text=buildICS(list), file=null;
   try{ file=new File([text], icsName(), {type:'text/calendar'}); }catch(e){}
   if(file && navigator.canShare && navigator.canShare({files:[file]})){
@@ -6682,6 +6698,214 @@ function sendToCalendar(list, say){
     downloadICS(text, list, say);
   }
 }
+
+/* ---- ①-2 Google カレンダーへ直接入れる ----
+   つないであるとき（1タップで入る）
+     Calendar API を直接呼ぶ。権限は calendar.app.created だけ＝このアプリが作ったカレンダーしか扱えず、
+     もとからある予定は見ることも変えることもできない。そのため専用のカレンダー「視読録」を1つ作って、そこへ入れる。
+     予定の id を作品の id から決めるので、何度送っても・どの端末から送っても、同じ予定が書き換わるだけで増えない。
+     作品には it.cal.g にカレンダーの id を残す（同期で別の端末にも伝わり、同じカレンダーを使える）。
+   つないでいないとき
+     内容の入った Google カレンダーの登録画面を開く（1件ずつ。保存は利用者が押す）。Google 側の設定なしで使える。 */
+var GCAL='https://www.googleapis.com/calendar/v3/calendars', GCAL_SCOPE='https://www.googleapis.com/auth/calendar.app.created';
+var GC_KEY='shidoku.gcal.v1';
+var GC=(function(){ try{ return JSON.parse(localStorage.getItem(GC_KEY)) || {}; }catch(e){ return {}; } })();
+var GS={busy:false, checked:'', msg:'', pending:null, hold:false};
+function saveGC(){ try{ localStorage.setItem(GC_KEY, JSON.stringify(GC)); }catch(e){} }
+function gcalTokenOK(){ return !!(GC.token && GC.exp && Date.now()<GC.exp); }
+/* この端末の送り先。選んでいなければ、Android は Google、ほかは今までどおり（.ics） */
+function calDest(){ return GC.dest || (/Android/i.test(navigator.userAgent) ? 'google' : 'ics'); }
+
+function gcalText(it){
+  var d=[CATS[it.cat].label+' / 視読録から追加'];
+  if(isBook(it.cat) && (it.author || it.publisher)) d.push([it.author, it.publisher].filter(Boolean).join(' / '));
+  if(it.reserved) d.push('予約済み'+(it.shop ? '（'+it.shop+'）' : ''));
+  if(it.memo) d.push(it.memo);
+  var link=normUrl(it.official)||normUrl(it.url);
+  if(link) d.push(link);
+  return { title:'『'+it.title+'』'+relWord(it.cat)+(it.reserved?'（予約済み）':''),
+           place:it.ch || (it.reserved && it.shop) || '', desc:d.join('\n') };
+}
+/* つないでいないとき：内容の入った登録画面を開く */
+function gcalPageUrl(it){
+  var t=calTimes(it), x=gcalText(it), f=t.allDay ? ymdCompact : localStamp;
+  var q={ action:'TEMPLATE', text:x.title, dates:f(t.start)+'/'+f(t.end), ctz:'Asia/Tokyo', details:Array.from(x.desc).slice(0,600).join('') };
+  if(x.place) q.location=x.place;
+  return 'https://calendar.google.com/calendar/render?'+new URLSearchParams(q).toString();
+}
+function openGcalPage(it, say){
+  var url=gcalPageUrl(it), B=IS_NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+  if(B && B.open) B.open({url:url}); else window.open(url, '_blank', 'noopener');
+  markCalSent([it]);
+  var m='Google カレンダーの画面を開きました。［保存］を押すと入ります。';
+  if(IS_NATIVE || GC.on || say!==toastSay) say(m);
+  else toast(m+'つなぐと、次からは1タップで入ります。', '🔗 つなぐ', function(){ gcalLogin([]); });
+}
+/* API に渡す予定の中身。patch=true は、入れてある予定の書きかえ用（色など、ほかの項目は変えない） */
+function gcalEvent(it, patch){
+  var t=calTimes(it), x=gcalText(it), allDay=t.allDay, start=t.start, end=t.end;
+  var mins=Math.round((start.getTime()-t.alarmAt.getTime())/60000);
+  if(mins<0){
+    // Google のお知らせは予定より後には出せない。終日の予定で「当日の20時」なら、その時刻の予定として入れる
+    if(allDay){ allDay=false; start=t.alarmAt; end=new Date(start.getTime()+30*60000); }
+    mins=0;
+  }
+  var at=function(d){
+    var day=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+    var o=allDay ? {date:day} : {dateTime:day+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())+':00', timeZone:'Asia/Tokyo'};
+    if(patch){ if(allDay){ o.dateTime=null; o.timeZone=null; } else o.date=null; }
+    return o;
+  };
+  return { summary:x.title, description:x.desc, location:x.place, start:at(start), end:at(end), status:'confirmed',
+           transparency:allDay ? 'transparent' : 'opaque',
+           reminders:{useDefault:false, overrides:[{method:'popup', minutes:Math.min(40320, mins)}]} };
+}
+/* 使える文字は 0-9 と a-v だけなので、作品の id を16進にする */
+function gcalEventId(it){
+  return 'sdk'+Array.from(String(it.id)).map(function(c){ return c.codePointAt(0).toString(16).padStart(2,'0'); }).join('');
+}
+function gcalApi(method, path, body){
+  var opt={method:method, headers:{Authorization:'Bearer '+GC.token}};
+  if(body){ opt.headers['Content-Type']='application/json'; opt.body=JSON.stringify(body); }
+  return fetch(GCAL+path, opt).then(function(r){
+    if(r.ok) return r.json();
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      var er=j.error||{}, why=JSON.stringify([er.errors, er.details, er.status]);
+      var e=new Error('Google カレンダー '+r.status); e.status=r.status;
+      e.kind = r.status===401 || /insufficientPermissions|SCOPE_INSUFFICIENT/.test(why) ? 'login'
+             : /accessNotConfigured|SERVICE_DISABLED/.test(why) ? 'setup'
+             : r.status===429 || /[rR]ateLimitExceeded|quotaExceeded/.test(why) ? 'busy' : '';
+      throw e;
+    });
+  });
+}
+/* 入れ先のカレンダー「視読録」。この端末の控え → 作品に残した印 の順に探し、どれも無ければ作る */
+function gcalCalendar(){
+  if(GC.cal && GS.checked===GC.cal) return Promise.resolve(GC.cal);
+  var ids=GC.cal ? [GC.cal] : [];
+  items.forEach(function(it){ var g=it.cal && it.cal.g; if(g && ids.indexOf(g)<0 && ids.length<4) ids.push(g); });
+  var use=function(id){ GC.cal=GS.checked=id; saveGC(); return id; };
+  var next=function(n){
+    if(n>=ids.length) return gcalApi('POST', '', {summary:'視読録', timeZone:'Asia/Tokyo',
+      description:'視読録から入れた公開日・放送日・発売日'}).then(function(c){ return use(c.id); });
+    return gcalApi('GET', '/'+encodeURIComponent(ids[n])).then(function(){ return use(ids[n]); }, function(e){
+      if(!e.kind && (e.status===404 || e.status===403 || e.status===410)) return next(n+1);   // 消した・別のアカウントのもの
+      throw e;
+    });
+  };
+  return next(0);
+}
+function gcalPut(cal, it){
+  var base='/'+encodeURIComponent(cal)+'/events', id=gcalEventId(it);
+  var add=function(){ return gcalApi('POST', base, Object.assign({id:id}, gcalEvent(it))); };
+  var fix=function(){ return gcalApi('PATCH', base+'/'+id, gcalEvent(it, true)); };
+  if(it.cal && it.cal.g===cal) return fix().catch(function(e){ if(e.status===404) return add(); throw e; });
+  return add().catch(function(e){ if(e.status===409) return fix(); throw e; });
+}
+function gcalErrText(e){
+  if(e.kind==='setup') return 'Google 側で「Google Calendar API」がまだ有効になっていません。有効にすると1タップで入ります。';
+  if(e.kind==='busy') return 'Google カレンダーが混み合っています。少し待ってから、もう一度送ってください。';
+  if(e.status) return 'Google カレンダーに入れられませんでした（'+e.status+'）。少し待ってから、もう一度お試しください。';
+  return '通信できませんでした。つながっているか確かめて、もう一度送ってください。';
+}
+function sendToGoogle(list, say){
+  if(IS_NATIVE || !GC.on){
+    if(list.length===1) openGcalPage(list[0], say);
+    else if(IS_NATIVE) say('アプリ版では、作品の［📆 カレンダーへ］から1件ずつ入れてください。');
+    else gcalLogin(list.map(function(it){ return it.id; }));
+    return Promise.resolve();
+  }
+  if(navigator.onLine===false){ say('オフラインです。つながってから、もう一度送ってください。'); return Promise.resolve(); }
+  if(GS.busy){ say('送っているところです。少しお待ちください。'); return Promise.resolve(); }
+  if(!gcalTokenOK()){ gcalLogin(list.map(function(it){ return it.id; })); return Promise.resolve(); }   // 約1時間で切れるので取り直す
+  GS.busy=true; GS.msg='';
+  say('Google カレンダーに入れています…');
+  var done={}, n=0, calId='', fail=null;
+  return gcalCalendar().then(function(cal){
+    calId=cal;
+    return list.reduce(function(pr, it){
+      return pr.then(function(){
+        var sig=calSig(it);
+        return gcalPut(cal, it).then(function(ev){
+          done[it.id]=sig; n++;
+          if(ev && ev.creator && ev.creator.email && !GC.email){ GC.email=ev.creator.email; saveGC(); }
+          if(list.length>3) say('Google カレンダーに入れています…（'+n+' / '+list.length+'）');
+        });
+      });
+    }, Promise.resolve());
+  }).catch(function(e){ fail=e; }).then(function(){
+    GS.busy=false;
+    if(n){
+      // 送っている間に同期で中身が入れ替わることがあるので、いまの一覧から id で引き直して印を付ける
+      items.forEach(function(it){
+        if(done[it.id]===undefined) return;
+        it.cal={ sig:done[it.id], at:Date.now(), seq:(it.cal && it.cal.seq)||0, g:calId };
+      });
+      save(); render();
+    }
+    if(!fail){
+      say(list.length===1 ? '『'+list[0].title+'』を Google カレンダーに入れました。' : n+'件を Google カレンダーに入れました。');
+      return;
+    }
+    if(fail.kind==='login'){
+      GC.token=''; GC.exp=0; saveGC();
+      GS.msg='Google の許可が切れました。もう一度つないでください。';
+    }else GS.msg=(n ? n+'件は入りました。' : '')+gcalErrText(fail);
+    renderGcal();
+    if(fail.kind==='setup' && list.length===1 && say===toastSay) toast(GS.msg, '画面で入れる', function(){ openGcalPage(list[0], say); });
+    else say(GS.msg);
+  });
+}
+/* つなぐ／期限が切れたときの取り直し。戻ってきたら ids の作品を続けて入れる */
+function gcalLogin(ids){
+  if(uiBusy()){ toast('入力の途中のものがあります。保存してから、もう一度押してください。'); return; }
+  googleLogin(GCAL_SCOPE, GC.email || SM.email, {cal:true, ids:ids||[]}, false);
+}
+function gcalTake(token, exp, scope){           // ログインから戻ったとき（takeOAuthReturn から）
+  if(scope.indexOf('calendar.app.created')<0) return false;
+  GC.token=token; GC.exp=exp; GC.on=true; saveGC();
+  return true;
+}
+/* 起動時：つないで戻ってきたところなら、頼まれていた作品を入れる */
+function gcalStartup(){
+  if(!GS.pending) return Promise.resolve();
+  var ids=GS.pending; GS.pending=null;
+  var list=calTargets().filter(function(it){ return ids.indexOf(it.id)>-1; });
+  if(list.length) return sendToGoogle(list, toastSay);
+  toast(GS.msg || 'Google カレンダーとつながりました。作品の［📆 カレンダーへ］で入れられます。');
+  return Promise.resolve();
+}
+function renderGcal(){
+  var box=$('gcalBox'), g=calDest()==='google';
+  [].forEach.call(document.querySelectorAll('#calDest button'), function(b){
+    var on=(b.dataset.to==='google')===g;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  box.hidden=!g; $('icsNote').hidden=g; $('c-dl').hidden=g;
+  $('c-share').textContent=g ? (GC.on || IS_NATIVE ? 'まとめて Google カレンダーに入れる' : 'つないで、まとめて入れる') : 'カレンダーに送る';
+  if(!g) return;
+  var err=GS.msg ? '<p class="gcal-err">'+escHTML(GS.msg)+'</p>' : '';
+  var same=+notify.days ? '' : '<p class="h-note">「当日」に知らせる設定では、時刻のない作品はお知らせの時刻（'+escHTML(notify.time)+'）の予定として入ります。</p>';
+  if(IS_NATIVE) box.innerHTML='<p class="h-note" style="margin:0">作品の［📆 カレンダーへ］を押すと、内容の入った Google カレンダーの画面が開きます。［保存］を押すと入ります。</p>';
+  else if(GC.on) box.innerHTML='<p class="gcal-on">✓ つながっています'+(GC.email ? '（'+escHTML(GC.email)+'）' : '')+'</p>'+
+    '<p class="h-note" style="margin:4px 0 0">［📆 カレンダーへ］を1回押すだけで、Google カレンダーの中の「視読録」というカレンダーに、お知らせつきで入ります。'+
+    '日付を直して送り直すと、同じ予定が書きかわります。</p>'+same+err+
+    '<div class="formfoot"><button type="button" class="btn sm ghost" id="gcalOff">つなぐのをやめる</button></div>';
+  else box.innerHTML='<p class="h-note" style="margin:0"><b>そのままでも使えます。</b>［📆 カレンダーへ］を押すと、内容の入った Google カレンダーの画面が開くので、［保存］を押してください。</p>'+
+    '<p class="h-note" style="margin:6px 0 0"><b>つなぐと1タップで入ります。</b>お知らせの時刻もここの設定どおりになり、まとめて入れることもできます。'+
+    'このアプリが作る「視読録」というカレンダーだけを使い、ほかの予定は見ることも変えることもできません。</p>'+err+
+    '<div class="formfoot"><button type="button" class="btn sm" id="gcalOn">🔗 Google カレンダーとつなぐ</button></div>';
+  var a=$('gcalOn'), b=$('gcalOff');
+  if(a) a.addEventListener('click', function(){ GS.msg=''; gcalLogin([]); });
+  if(b) b.addEventListener('click', function(){
+    if(!confirm('この端末で Google カレンダーとつなぐのをやめますか？\n入れてある予定は、カレンダーに残ります。')) return;
+    GC={dest:'google', cal:GC.cal}; GS.checked=''; GS.msg=''; saveGC(); updateCalUI();
+  });
+}
+[].forEach.call(document.querySelectorAll('#calDest button'), function(b){
+  b.addEventListener('click', function(){ GC.dest=b.dataset.to; saveGC(); render(); updateCalUI(); });
+});
+
 if($('c-share')){
   $('c-skip').addEventListener('change', updateCalUI);
   $('c-share').addEventListener('click', function(){
@@ -6692,8 +6916,8 @@ if($('c-share')){
     if(list.length) downloadICS(buildICS(list), list, calMessage);
   });
   $('c-reset').addEventListener('click', function(){
-    if(!confirm('「書き出し済み」の印をすべて消します。次に書き出すと、カレンダーに同じ予定が重ねて入ることがあります。よろしいですか？')) return;
-    items.forEach(function(it){ delete it.cal; });
+    if(!confirm('「書き出し済み」の印をすべて消します。次に書き出すと、カレンダーに同じ予定が重ねて入ることがあります（つないだ Google カレンダーでは重なりません）。よろしいですか？')) return;
+    items.forEach(function(it){ if(it.cal && it.cal.g) it.cal={sig:'', at:0, seq:it.cal.seq||0, g:it.cal.g}; else delete it.cal; });
     save(); render();
   });
 }
@@ -6810,23 +7034,26 @@ var SYNC = { running:false, again:false, timer:0, state:'off', detail:'', msg:''
 
 function login(silent){
   if(IS_NATIVE){ return; }
-  if(location.protocol==='file:'){
-    SYNC.msg='ファイルを直接開いた状態ではログインできません。公開ページ（'+SITE+'）から開いてください。';
-    renderSync(); return;
-  }
-  if(/Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent)){
-    SYNC.msg='アプリ内ブラウザでは Google にログインできません。「…」メニューから Safari や Chrome で開いてください。';
-    renderSync(); return;
-  }
+  var err=googleLogin('https://www.googleapis.com/auth/drive.appdata', SM.email, {}, silent);
+  if(err){ SYNC.msg=err; renderSync(); }
+}
+/* Google のログイン画面へ移る（同期とカレンダーで共用）。移れないときは、理由の文を返す */
+function googleLogin(scope, hint, keep, silent){
+  var err = location.protocol==='file:'
+      ? 'ファイルを直接開いた状態ではログインできません。公開ページ（'+SITE+'）から開いてください。'
+    : /Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent)
+      ? 'アプリ内ブラウザでは Google にログインできません。「…」メニューから Safari や Chrome で開いてください。' : '';
+  if(err){ if(keep.cal) toast(err); return err; }
   var st=rid()+rid();
-  try{ sessionStorage.setItem('shidoku-oauth', JSON.stringify({ st:st, silent:!!silent })); }catch(e){}
+  try{ sessionStorage.setItem('shidoku-oauth', JSON.stringify(Object.assign({ st:st, silent:!!silent }, keep))); }catch(e){}
   var q={
     client_id:GOOGLE_CLIENT_ID, redirect_uri:redirectURI(), response_type:'token',
-    scope:'https://www.googleapis.com/auth/drive.appdata', include_granted_scopes:'true', state:st
+    scope:scope, include_granted_scopes:'true', state:st
   };
-  if(SM.email) q.login_hint=SM.email;
+  if(hint) q.login_hint=hint;
   if(silent) q.prompt='none';
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(q).toString();
+  return '';
 }
 /* 起動時：Google から戻ってきたところならトークンを受け取る */
 function takeOAuthReturn(){
@@ -6836,11 +7063,22 @@ function takeOAuthReturn(){
   var saved={};
   try{ saved=JSON.parse(sessionStorage.getItem('shidoku-oauth'))||{}; sessionStorage.removeItem('shidoku-oauth'); }catch(e){}
   if(q.get('state') && q.get('state')===saved.st){
-    if(q.get('access_token')){
-      SM.token=q.get('access_token');
-      SM.exp=Date.now()+(Math.max(60, +q.get('expires_in')||3600)-120)*1000;
+    var tok=q.get('access_token'), exp=Date.now()+(Math.max(60, +q.get('expires_in')||3600)-120)*1000, scope=q.get('scope')||'';
+    if(saved.cal){
+      GS.pending=saved.ids||[]; GS.hold=true;
+      GC.dest='google';
+      if(!tok || !gcalTake(tok, exp, scope)){
+        GS.pending=[]; saveGC();
+        GS.msg=tok ? 'カレンダーの許可にチェックが入っていませんでした。もう一度つないで、チェックを入れて進んでください。'
+                   : 'Google カレンダーとつなげませんでした（'+q.get('error')+'）';
+      }
+      // 同期も使っていて、その許可もふくまれていれば、同期の鍵も新しくなる
+      if(tok && SM.signedIn && scope.indexOf('drive.appdata')>-1){ SM.token=tok; SM.exp=exp; SM.needLogin=false; saveSM(); }
+    }else if(tok){
+      SM.token=tok; SM.exp=exp;
       SM.signedIn=true; SM.needLogin=false; saveSM();
       SYNC.justLoggedIn=true;
+      if(GC.on) gcalTake(tok, exp, scope);
     }else if(q.get('error')){
       SM.needLogin=true; saveSM();
       if(!saved.silent) SYNC.msg='ログインできませんでした（'+q.get('error')+'）';
@@ -6851,6 +7089,7 @@ function takeOAuthReturn(){
 function logout(){
   if(SM.token) fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(SM.token), {method:'POST', mode:'no-cors'}).catch(function(){});
   SM={}; saveSM();
+  if(GC.on){ GC.on=false; GC.token=''; GC.exp=0; saveGC(); updateCalUI(); }   // 許可は Google 側でまとめて取り消される
   setSyncState('off');
 }
 
@@ -7111,7 +7350,7 @@ function renderSync(){
   var a=$('syncLogin');   if(a) a.addEventListener('click', function(){ SYNC.msg=''; login(false); });
   var b=$('syncNowBtn');  if(b) b.addEventListener('click', function(){ SYNC.msg=''; syncNow(true); });
   var c=$('syncLogout');  if(c) c.addEventListener('click', function(){
-    if(confirm('この端末の同期をやめます。データはこの端末にもクラウドにも残ります。よろしいですか？')) logout();
+    if(confirm('この端末の同期をやめます。データはこの端末にもクラウドにも残ります。'+(GC.on ? '\nGoogle カレンダーとのつながりも、いっしょに切れます。' : '')+'よろしいですか？')) logout();
   });
 }
 function escHTML(s){
@@ -7182,7 +7421,8 @@ updateNotifyUI();
 renderSync();
 quickReady=true; updateQuick(); updImpPlaceholder();
 if(ui.domain==='book') $('imp-src').value='book', updImpPlaceholder();
-syncStartup();
+if(GS.hold) gcalStartup().then(function(){ GS.hold=false; syncStartup(); });   // カレンダーに入れ終えてから同期する
+else syncStartup();
 handleSharedLink();                       // 友だちから届いた本の共有リンクで開いたとき
 setTimeout(backfillPrices, 3000);         // 同期の受信を待ってから、定価の無い蔵書に定価を補う
 setTimeout(backfillYomi, 6000);           // 五十音順のための読みを補う

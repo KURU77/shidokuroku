@@ -51,7 +51,9 @@
     キーは端末の localStorage（`shidoku.tmdb.v1`）だけに置き、書き出し・同期には入れない。This product uses the TMDB API but is not endorsed or certified by TMDB.
   - Filmarks・映画.com は、公開の API が無く、ブラウザからの読み取りも許可していないので使わない（検索ページへのボタンだけ置く）
   - 本：CiNii Books・国立国会図書館サーチ・openBD・Google Books
-- アニメの期・本の巻の進み具合、公開日・放送日・発売日のお知らせ（カレンダーへ .ics）、予約した本の発売日をカレンダーへ
+- アニメの期・本の巻の進み具合、公開日・放送日・発売日のお知らせ（Google カレンダーへ直接、FirstSeed などへは .ics）、予約した本の発売日をカレンダーへ
+  - Google カレンダー：つなぐ前は内容入りの登録画面を開く。つなぐと Calendar API で1タップ登録（権限は `calendar.app.created` だけ。専用カレンダー「視読録」に入れ、送り直すと同じ予定を書きかえる）。
+    Google Cloud 側で Google Calendar API の有効化・上のスコープの追加・リダイレクト URI の登録が要る
 - 配信サービス（Prime Video・Netflix・Hulu・Disney+・U-NEXT・TVer・NHK+）へのボタン、本は図書館（カーリル）
 
 ### 蔵書の管理（マイ本棚から）
