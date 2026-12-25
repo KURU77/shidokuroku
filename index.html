@@ -1024,7 +1024,7 @@
                 <span class="h-note">「設定・データ」で TMDB のキーを入れたときだけ</span></td></tr>
         <tr><th>本の ISBN</th>
             <td><code>9784167158057</code>　<code>978-4-16-715805-7</code>
-                <span class="h-note">本の裏表紙のバーコードの上にある 978 から始まる13桁（古い本は10桁）</span></td></tr>
+                <span class="h-note">本の裏表紙のバーコードの上にある 978 から始まる13桁（古い本は10桁）。ハイフンや「ISBN-13:」が付いたまま貼っても、自動で取り除きます</span></td></tr>
         <tr><th>Amazon の本</th>
             <td><code>https://www.amazon.co.jp/dp/4167158078</code>
                 <span class="h-note">紙の本のページのみ（Kindle 版は ISBN がないため読めません）</span></td></tr>
@@ -2751,9 +2751,27 @@ function isbn10to13(d){
   for(var i=0;i<12;i++) s+=(+b[i])*(i%2 ? 3 : 1);
   return b+((10-s%10)%10);
 }
+/* ほかのサイトから写した番号を、数字だけにする。
+   ハイフンは見た目が同じでも別の文字（‐ ‑ – — − ー など）のことが多く、全角の数字や
+   「ISBN-13:」の見出し、後ろの「C0193」、目に見えない文字が付いてくることもある */
+function compactCode(input){
+  return String(input==null ? '' : input).normalize('NFKC')
+    .replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'')
+    .replace(/[\u2010-\u2015\u2043\u2212\u2500\u2501\u30fc\ufe58\ufe63]/g,'-').trim()
+    .replace(/^ISBN(?:\s*-?\s*1[03](?=[\s:]))?[\s:]*/i,'')
+    .replace(/\s+C\s?\d{4}(?:\s.*)?$/i,'')
+    .replace(/[-\s]/g,'').toUpperCase();
+}
+/* 全体が1つの ISBN（または雑誌コード）なら数字だけにして返す。ちがえば ''。
+   10桁は電話番号などと紛れるので、最後のチェック数字が合うときだけ */
+function wholeCode(s){
+  var d=compactCode(s);
+  return /^(?:97[89]|491)\d{10}$/.test(d) || (/^\d{9}[\dX]$/.test(d) && hasValidCheckDigit(d)) ? d : '';
+}
 /* ハイフン入り・10桁も受け付けて、13桁にそろえる（ISBN でなければ空） */
 function normIsbn(s){
-  var d=String(s||'').replace(/[^0-9Xx]/g,'').toUpperCase();
+  var d=compactCode(s);
+  if(!/^(?:\d{13}|\d{9}[\dX])$/.test(d)) d=String(s||'').normalize('NFKC').replace(/[^0-9Xx]/g,'').toUpperCase();
   if(/^\d{9}[\dX]$/.test(d)) return isbn10to13(d);
   return /^97[89]\d{10}$/.test(d) ? d : '';
 }
@@ -2962,8 +2980,7 @@ function normKey(s){
 function parseRef(s){
   s=s.trim();
   var m;
-  if(normIsbn(s) && /^[\d\s\-Xx]+$/.test(s))       return {kind:'isbn', id:normIsbn(s)};
-  if((m=/^isbn[:：\s]*([\d\-Xx\s]+)$/i.exec(s)) && normIsbn(m[1])) return {kind:'isbn', id:normIsbn(m[1])};
+  if((m=compactCode(s)) && /^(?:97[89]\d{10}|\d{9}[\dX])$/.test(m)) return {kind:'isbn', id:normIsbn(m)};
   if((m=/amazon\.[a-z.]+\/(?:.*\/)?(?:dp|gp\/product|ASIN)\/(\d{9}[\dX])/i.exec(s))) return {kind:'isbn', id:isbn10to13(m[1].toUpperCase())};
   if((m=/anilist\.co\/anime\/(\d+)/i.exec(s)))       return {kind:'anilist', id:m[1]};
   if((m=/^anilist:(\d+)$/i.exec(s)))                  return {kind:'anilist', id:m[1]};
@@ -2975,6 +2992,9 @@ function parseRef(s){
   if((m=/^(Q\d+)$/i.exec(s)))                         return {kind:'wikidata', id:m[1].toUpperCase()};
   if((m=/ja\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/i.exec(s)))
     return {kind:'jawiki', id:decodeURIComponent(m[1]).replace(/_/g,' ')};
+  // 「文庫 ISBN：978-4-… 発売日 …」のように、前後の文ごと写したとき
+  if((m=/ISBN[^0-9]{0,4}(?:1[03][^0-9]{1,4})?([0-9][0-9Xx\-\s\u2010-\u2015\u2212\u30fc]{8,24})/i.exec(s.normalize('NFKC'))) && wholeCode(m[1]))
+    return {kind:'isbn', id:normIsbn(wholeCode(m[1]))};
   return null;
 }
 
@@ -3468,6 +3488,10 @@ function noteHay(it){
 function visible(){
   var q=$('search').value.trim().toLowerCase();
   var cf=$('catFilter').value;
+  // ハイフン入りの ISBN（途中まででも）は、数字だけにして比べる。10桁なら13桁でも比べる
+  var qd=compactCode(q), qi=/^\d{6,12}[\dX]?$/.test(qd) ? [qd] : [];
+  if(wholeCode(q)) qi.push(normIsbn(q));
+  var isbnHit=function(v){ v=v ? normIsbn(v)||compactCode(v) : ''; return !!v && qi.some(function(d){ return d && v.indexOf(d)>-1; }); };
   return items.filter(function(it){
     if(!inDomain(it)) return false;
     if(tab==='fav'){ if(!it.fav) return false; }
@@ -3477,7 +3501,9 @@ function visible(){
     if(cf!=='all' && it.cat!==cf) return false;
     if(q){
       var hay=[it.title, it.ch, it.memo, it.author, it.publisher, it.isbn, it.loc, genresOf(it).join(' '), noteHay(it)].join(' ').toLowerCase();
-      if(hay.indexOf(q)===-1) return false;
+      if(hay.indexOf(q)===-1 && !(qi.length && (isbnHit(it.isbn) || (it.notes||[]).some(function(n){
+        return (n.sources||[]).some(function(c){ return isbnHit(c.isbn); });      // 記録の出典の本も
+      })))) return false;
     }
     return true;
   });
@@ -4619,7 +4645,7 @@ function srcEditor(d, s, i){
   // 本なら、書名・ISBN から自動で埋められる
   if(s.type==='book'){
     var fr=h('div','src-find');
-    var q=h('input'); q.type='text'; q.placeholder='書名・ISBN で探して自動入力'; q.autocomplete='off';
+    var q=h('input'); q.type='text'; q.placeholder='書名・ISBN で探して自動入力'; q.autocomplete='off'; q.dataset.isbn='1';
     var res=h('div','src-res');
     var go=btn('探す','btn sm', function(){
       var term=q.value.trim(); if(!term) return;
@@ -4662,7 +4688,7 @@ function srcEditor(d, s, i){
     var inp=h('input'); inp.type=type||'text'; inp.autocomplete='off';
     inp.value=s[key]||'';
     inp.dataset.k=key;
-    if(key==='isbn') inp.inputMode='numeric';
+    if(key==='isbn'){ inp.inputMode='numeric'; inp.dataset.isbn='1'; }
     if(key==='url') inp.inputMode='url';
     inp.addEventListener('input', function(){
       s[key]=inp.value;
@@ -4976,7 +5002,6 @@ function priceSourceNote(p){
 }
 
 /* ---------- 番号（ISBN・雑誌コード） ---------- */
-function compactCode(input){ return String(input==null?'':input).normalize('NFKC').replace(/[-\s]/g,''); }
 /* 本の 978/979、雑誌の 491（13桁）、旧10桁の ISBN を受け付けて13桁にそろえる */
 function bookCode(input){
   var s=compactCode(input);
@@ -7435,6 +7460,18 @@ function attachClear(inp){
   wrap.appendChild(b);
 }
 ['imp-q','search','manualIsbn'].forEach(function(id){ attachClear($(id)); });
+
+/* ISBN を貼り付けたら、その場でハイフンなどを取り除く。
+   スマホのキーボードの「貼り付け候補」は貼り付けとして伝わらないので、一度に長く入ったときも同じに扱う。
+   手で1文字ずつ打っている途中は変えない */
+['imp-q','search','manualIsbn','f-isbn'].forEach(function(id){ $(id).dataset.isbn='1'; });
+document.addEventListener('input', function(e){
+  var t=e.target;
+  if(!t || !t.dataset || !t.dataset.isbn || e.isComposing) return;
+  if(!/^insertFrom(Paste|Drop)/.test(e.inputType||'') && !(e.data && e.data.length>=10)) return;
+  var d=wholeCode(t.value);
+  if(d && d!==t.value) t.value=d;
+}, true);        // 欄ごとの処理より先に動かす
 
 setupTmdb();
 attachClear($('tmdbKey'));
