@@ -331,8 +331,36 @@
   .cite-acts .svc.go{border-color:#ecd9b3;background:#fbf3e4;color:#7a5512}
   .cite-acts .svc.go:hover{border-color:var(--accent2)}
 
+  /* ---- 文章の書式（書く欄と表示で同じ見た目） ---- */
+  .rt{border:1px solid var(--line);border-radius:9px;background:var(--panel2);min-width:0}
+  .rt:focus-within{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+  .rt-bar{position:sticky;top:-12px;z-index:2;display:flex;flex-wrap:wrap;gap:5px;padding:6px;
+    background:var(--panel);border-bottom:1px solid var(--line);border-radius:9px 9px 0 0}
+  .rt-b{border:1px solid var(--line);background:var(--panel);border-radius:7px;min-width:36px;min-height:34px;
+    padding:3px 8px;font-size:12.5px;line-height:1.3;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+  .rt-b:hover{border-color:var(--accent)}
+  .rt-b.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .rt-b:disabled{opacity:.38;cursor:default;border-color:var(--line)}
+  .rt-b[data-f=h],.rt-b[data-f=b]{font-weight:700}
+  .rt-b[data-f=u]{text-decoration:underline;text-underline-offset:3px}
+  .rt-b[data-f=m]:not(.on){background:linear-gradient(transparent 58%,#ffe58a 58%)}
+  .rt-ed{position:relative;min-height:150px;padding:9px 11px;font-size:16px;line-height:1.7;outline:none;
+    white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;cursor:text;-webkit-user-select:text;user-select:text}
+  .rt-ed.blank::before{content:attr(data-ph);position:absolute;left:11px;right:11px;top:9px;color:#8b93a9;pointer-events:none}
+  .rt-ed,.note-text{counter-reset:rtn}
+  .ln{min-height:1.7em;counter-reset:rtn}
+  .ln[data-b=ol]{counter-reset:none;counter-increment:rtn}
+  h4.ln{margin:0}
+  .ln[data-b=h]{font-size:1.14em;font-weight:700;color:#28479f;line-height:1.5;min-height:1.5em;padding:.5em 0 .15em}
+  .ln[data-b=h]:first-child{padding-top:0}
+  .ln[data-b=ul],.ln[data-b=ol]{position:relative;padding-left:1.7em}
+  .ln[data-b=ul]::before,.ln[data-b=ol]::before{position:absolute;left:0;width:1.35em;text-align:right;color:var(--muted)}
+  .ln[data-b=ul]::before{content:'•'}
+  .ln[data-b=ol]::before{content:counter(rtn) '.'}
+  .ln[data-b=q]{border-left:3px solid #c9d3ea;padding-left:.8em;color:#4b556f}
+  .ln u{text-underline-offset:3px}
+  .ln mark{color:inherit;background:linear-gradient(transparent 52%,#ffe58a 52%)}
   .composer{background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:11px 12px;margin-bottom:12px}
-  .composer textarea.big{min-height:150px;line-height:1.7}
   .src-ed{border:1px dashed #cfd7ea;border-radius:10px;padding:9px 10px 2px;margin:0 0 9px;background:var(--panel2)}
   .src-ed .src-top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
   .src-ed .src-top select{width:auto;flex:0 0 auto}
@@ -365,6 +393,7 @@
   .imp-else .ie-lb{font-size:11.5px;color:var(--muted);margin-right:2px}
   .imp-else a{text-decoration:none}
   .src-res .res{padding:6px 8px}
+  .fhint.rt-hint{margin:3px 0 0}
   .link-hint{font-size:11.5px;color:#7a5512;margin:-3px 0 8px}
   .fhint{font-size:11.5px;color:var(--muted);margin:-2px 0 8px}
 
@@ -4042,7 +4071,8 @@ $('catFilter').addEventListener('change', renderList);
 
 /* ================= 記録（感想・調べたこと） =================
    作品・本ごとに notes を持つ。
-     note = { id, kind:'impression'|'research', date, at, text, sources:[src], created, _u }
+     note = { id, kind:'impression'|'research', date, at, text, fmt, sources:[src], created, _u }
+            （fmt は太字や小見出しなどの書式。無ければふつうの文章。下の「文章の書式」を参照）
      src  = { type:'book'|'article'|'web'|'video'|'other', title, author, publisher, year,
               pages, isbn, url, accessed, quote, link }
    ・評価（点数・星・良い悪い）を付ける欄はあえて作らない。言葉で書き残すための場所。
@@ -4198,6 +4228,420 @@ function linkified(text){
   return frag;
 }
 
+/* ---- 文章の書式（太字・下線・マーカー・小見出し・箇条書き・番号・引用） ----
+   本文 text はいつもふつうの文字のまま持ち、書式だけを fmt に「どこからどこまで」で添える。
+     fmt = { l:[[行番号, 'h'|'ul'|'ol'|'q'], …], m:[[開始, 終了, 'b'|'u'|'m'], …] }
+   こうしておくと、検索・一覧の抜粋・同期・前からある記録はそのまま使え、
+   書式を知らない古い版で開いても文字は読める。HTML は保存も読み込みもしない。
+   編集中は1行を {t:行の種類, c:文字, m:[1文字ごとの書式のビット]} で扱う。            */
+var RT_BIT={b:1, u:2, m:4}, RT_LINE={h:1, ul:1, ol:1, q:1}, ZW='\u200b';
+function rtZeros(n, v){ var a=[]; while(n-->0) a.push(v||0); return a; }
+function rtLines(text, fmt){
+  var ls=String(text||'').replace(/\r\n?/g,'\n').split('\n').map(function(c){ return {t:'', c:c, m:rtZeros(c.length)}; });
+  if(!fmt || typeof fmt!=='object') return ls;
+  (Array.isArray(fmt.l)?fmt.l:[]).forEach(function(x){
+    if(Array.isArray(x) && ls[x[0]] && RT_LINE.hasOwnProperty(x[1])) ls[x[0]].t=x[1];
+  });
+  (Array.isArray(fmt.m)?fmt.m:[]).forEach(function(x){
+    if(!Array.isArray(x) || !RT_BIT.hasOwnProperty(x[2])) return;
+    var base=0;
+    ls.forEach(function(l){
+      for(var i=Math.max(0, x[0]-base), e=Math.min(l.c.length, x[1]-base); i<e; i++) l.m[i]|=RT_BIT[x[2]];
+      base+=l.c.length+1;
+    });
+  });
+  return ls;
+}
+function rtPack(ls){
+  var L=[], M=[], base=0;
+  ls.forEach(function(l, i){
+    if(l.t) L.push([i, l.t]);
+    Object.keys(RT_BIT).forEach(function(k){
+      var st=-1;
+      for(var j=0;j<=l.c.length;j++){
+        var on=j<l.c.length && (l.m[j]&RT_BIT[k]);
+        if(on && st<0) st=j;
+        if(!on && st>=0){ M.push([base+st, base+j, k]); st=-1; }
+      }
+    });
+    base+=l.c.length+1;
+  });
+  var f=null;
+  if(L.length || M.length){ f={}; if(L.length) f.l=L; if(M.length) f.m=M; }
+  return {text:ls.map(function(l){ return l.c; }).join('\n'), fmt:f};
+}
+/* 前後の空白を落とす（文字と書式の位置がずれないように、行のまま削る） */
+function rtTrim(ls){
+  ls=ls.map(rtCopy);
+  while(ls.length && !ls[0].c.trim()) ls.shift();
+  while(ls.length && !ls[ls.length-1].c.trim()) ls.pop();
+  if(!ls.length) return [{t:'', c:'', m:[]}];
+  var a=ls[0], n=a.c.length-a.c.replace(/^\s+/,'').length;
+  a.c=a.c.slice(n); a.m=a.m.slice(n);
+  var z=ls[ls.length-1]; z.c=z.c.replace(/\s+$/,''); z.m=z.m.slice(0, z.c.length);
+  return ls;
+}
+function rtCopy(l){ return {t:l.t, c:l.c, m:l.m.slice()}; }
+/* 1行ぶんの要素。links なら URL をリンクにする。pend={k,mask} は、これから打つ文字の書式を置いておく場所 */
+function rtLineEl(l, links, pend){
+  var el=h(links && l.t==='h' ? 'h4' : 'div', 'ln');
+  if(l.t) el.dataset.b=l.t;
+  function put(to, txt, mask){
+    var n=document.createTextNode(txt);
+    [['mark',4],['u',2],['b',1]].forEach(function(x){ if(mask&x[1]){ var w=h(x[0]); w.appendChild(n); n=w; } });
+    to.appendChild(n);
+  }
+  function runs(to, a, b){
+    while(a<b){
+      var e=a+1; while(e<b && l.m[e]===l.m[a] && !(pend && pend.k===e)) e++;
+      if(pend && pend.k===a) put(to, ZW, pend.mask);
+      put(to, l.c.slice(a,e), l.m[a]); a=e;
+    }
+  }
+  var p=0;
+  if(links){
+    var re=/https?:\/\/[^\s<>"'）」』】]+/g, m;
+    while((m=re.exec(l.c))){
+      var u=normUrl(m[0]); if(!u) continue;
+      runs(el, p, m.index);
+      var a=h('a'); a.href=u; a.target='_blank'; a.rel='noopener';
+      p=m.index+m[0].length;
+      runs(a, m.index, p); el.appendChild(a);
+    }
+  }
+  runs(el, p, l.c.length);
+  if(pend && pend.k===l.c.length) put(el, ZW, pend.mask);
+  if(!el.firstChild) el.appendChild(h('br'));
+  return el;
+}
+function richView(text, fmt){
+  var f=document.createDocumentFragment();
+  rtLines(text, fmt).forEach(function(l){ f.appendChild(rtLineEl(l, true)); });
+  return f;
+}
+/* 編集欄の中身を行に読み戻す。文字と、自分で付けた印（b・u・mark・行の種類）だけを見て、ほかは捨てる。
+   pts（{n:ノード, o:位置}）を渡すと、それが何行目の何文字目かを {l,k} に入れて返す。 */
+var RT_BLOCK=/^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|PRE|SECTION|ARTICLE|TABLE|TR)$/;
+function rtParse(root, pts){
+  var ls=[], cur=null, br=false;
+  pts=pts||[];
+  function open(t){ cur={t:t, c:'', m:[]}; ls.push(cur); br=false; }
+  function at(n, o){ pts.forEach(function(p){ if(p.l==null && p.n===n && p.o===o){ p.l=cur ? ls.length-1 : ls.length; p.k=cur ? cur.c.length : 0; } }); }
+  function kids(n, mask, t){
+    for(var i=0;i<n.childNodes.length;i++){ at(n, i); visit(n.childNodes[i], mask, t); }
+    at(n, n.childNodes.length);
+  }
+  function visit(n, mask, t){
+    if(n.nodeType===3){
+      if(!cur || (br && n.data)) open(t);
+      for(var j=0;j<n.data.length;j++){
+        at(n, j);
+        var c=n.data[j];
+        if(c==='\n') open(t);
+        else if(c!==ZW && c!=='\r'){ cur.c+=c; cur.m.push(mask); }
+      }
+      at(n, n.data.length);
+      return;
+    }
+    if(n.nodeType!==1) return;
+    var g=n.tagName;
+    if(g==='BR'){ if(!cur || br) open(t); at(n, 0); br=true; return; }
+    if(g==='SCRIPT' || g==='STYLE') return;
+    if(RT_BLOCK.test(g)){
+      var b=n.dataset.b, c0=ls.length;
+      cur=null; br=false;
+      kids(n, mask, b && RT_LINE.hasOwnProperty(b) ? b : t);
+      if(ls.length===c0) open(b && RT_LINE.hasOwnProperty(b) ? b : t);
+      cur=null; br=false;
+      return;
+    }
+    kids(n, mask|((g==='B'||g==='STRONG')?1:g==='U'?2:g==='MARK'?4:0), t);
+  }
+  kids(root, 0, '');
+  if(!ls.length) open('');
+  pts.forEach(function(p){
+    if(p.l==null || p.l>=ls.length){ p.l=ls.length-1; p.k=ls[p.l].c.length; }
+    p.k=Math.min(p.k, ls[p.l].c.length);
+  });
+  return ls;
+}
+
+/* 見た目のまま書ける編集欄。onChange(text, fmt) を打つたびに呼ぶ。
+   書式のボタンは行のデータを書き換えて描き直す（ブラウザごとの癖に左右されないように）。
+   そのため「元に戻す」も自分で持つ。変換中（IME）の文字には触らない。 */
+var RT_ON=null;   // いま画面にある編集欄（選択が動いたときに知らせる相手）
+document.addEventListener('selectionchange', function(){ if(RT_ON) RT_ON(); });
+function richEditor(o){
+  var wrap=h('div','rt'), bar=h('div','rt-bar'), ed=h('div','rt-ed');
+  bar.setAttribute('role','toolbar'); bar.setAttribute('aria-label','文字の書式');
+  ed.contentEditable='true';
+  ed.setAttribute('role','textbox'); ed.setAttribute('aria-multiline','true'); ed.setAttribute('aria-label', o.label);
+  ed.dataset.ph=o.placeholder||'';
+  var composing=false, owed=false, last={a:null, f:null}, hist=[], hi=-1, histT=0;
+
+  function state(){
+    var s=window.getSelection(), pts=[];
+    var inside=s && s.rangeCount && ed.contains(s.anchorNode) && ed.contains(s.focusNode);
+    if(inside) pts=[{n:s.anchorNode,o:s.anchorOffset},{n:s.focusNode,o:s.focusOffset}];
+    var ls=rtParse(ed, pts), end={l:ls.length-1, k:ls[ls.length-1].c.length};
+    function fit(p){ if(!p) return end; var l=Math.min(p.l, ls.length-1); return {l:l, k:Math.min(p.k, ls[l].c.length)}; }
+    if(inside) last={a:{l:pts[0].l,k:pts[0].k}, f:{l:pts[1].l,k:pts[1].k}};
+    var a=fit(last.a), f=fit(last.f), fwd=a.l<f.l || (a.l===f.l && a.k<=f.k);
+    return {ls:ls, a:a, f:f, s:fwd?a:f, e:fwd?f:a, one:a.l===f.l && a.k===f.k, inside:inside};
+  }
+  function show(ls){       // 変わった行だけ差し替える
+    var want=ls.map(function(l){ return rtLineEl(l); }), have=[].slice.call(ed.childNodes), i=0, j=0;
+    function same(x, y){ return x && y && x.outerHTML===y.outerHTML; }
+    while(i<want.length && i<have.length && same(have[i], want[i])) i++;
+    while(j<want.length-i && j<have.length-i && same(have[have.length-1-j], want[want.length-1-j])) j++;
+    var ref=have[have.length-j]||null, k;
+    for(k=i;k<have.length-j;k++) ed.removeChild(have[k]);
+    for(k=i;k<want.length-j;k++) ed.insertBefore(want[k], ref);
+    return want.length!==have.length || i+j<want.length;
+  }
+  function spot(p){
+    var el=ed.childNodes[p.l]; if(!el) return [ed, ed.childNodes.length];
+    var w=document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, k=p.k;
+    while((n=w.nextNode())){ if(k<=n.data.length) return [n, k]; k-=n.data.length; }
+    return [el, 0];
+  }
+  function select(a, f){
+    last={a:a, f:f};
+    var x=spot(a), y=spot(f);
+    try{ window.getSelection().setBaseAndExtent(x[0], x[1], y[0], y[1]); }catch(e){}
+  }
+  function reveal(f){      // カーソルのある行が、上のボタンや画面の下に隠れないように送る
+    var sc=ed.closest('.sh-body'), el=ed.childNodes[f.l]; if(!sc || !el) return;
+    var r=el.getBoundingClientRect(), p=spot(f);
+    if(p[0].nodeType===3){ var g=document.createRange(); g.setStart(p[0], p[1]); g.collapse(true); var q=g.getClientRects()[0]; if(q) r=q; }
+    var vv=window.visualViewport, box=sc.getBoundingClientRect();
+    var top=box.top+bar.offsetHeight+6, bot=Math.min(box.bottom, vv ? vv.offsetTop+vv.height : innerHeight)-10;
+    if(r.bottom>bot) sc.scrollTop+=r.bottom-bot; else if(r.top<top) sc.scrollTop-=top-r.top;
+  }
+  function tell(ls){
+    var p=rtPack(ls);
+    ed.classList.toggle('blank', !p.text && !ls[0].t);
+    o.onChange(p.text, p.fmt);
+    return p;
+  }
+  function record(p, a, f, typing){
+    var now=Date.now(), top=hist[hi], sig=JSON.stringify([p.text, p.fmt]);
+    if(top && top.sig===sig){ top.a=a; top.f=f; return; }
+    var join=typing && top && top.typing && now-histT<700;
+    hist.length=hi+1;
+    if(join) hist.pop();
+    hist.push({sig:sig, p:p, a:a, f:f, typing:!!typing});
+    if(hist.length>200) hist.shift();
+    hi=hist.length-1; histT=now;
+  }
+  function apply(ls, a, f){
+    if(!ls.length) ls=[{t:'', c:'', m:[]}];
+    show(ls); ed.focus({preventScroll:true}); select(a, f);
+    record(tell(ls), a, f); paint(); reveal(f);
+  }
+  function step(d){
+    commitIme();
+    if(!hist[hi+d]) return;
+    hi+=d; histT=0;
+    var x=hist[hi], ls=rtLines(x.p.text, x.p.fmt);
+    show(ls); ed.focus({preventScroll:true}); select(x.a, x.f); tell(ls); paint(); reveal(x.f);
+  }
+  function commitIme(){    // 変換中にボタンを押したら、先に文字を確定させる
+    if(!composing) return;
+    ed.blur(); ed.focus({preventScroll:true}); composing=false; settle();
+  }
+  /* 打ったあと：保存用に読み取り、ブラウザが勝手に足した飾りがあれば取り除く */
+  function settle(){
+    owed=false;
+    var st=state();
+    if(show(st.ls) && st.inside) select(st.a, st.f);
+    record(tell(st.ls), st.a, st.f, true); paint();
+  }
+  function cut(ls, s, e){
+    var a=ls[s.l], b=ls[e.l];
+    var one={t:a.t, c:a.c.slice(0,s.k)+b.c.slice(e.k), m:a.m.slice(0,s.k).concat(b.m.slice(e.k))};
+    ls.splice(s.l, e.l-s.l+1, one);
+  }
+  function span(st){       // 選んだ範囲にかかる行（最後が行の先頭で終わるときは、その行は含めない）
+    return [st.s.l, (!st.one && st.e.k===0 && st.e.l>st.s.l) ? st.e.l-1 : st.e.l];
+  }
+  function each(st, fn){   // 選んだ範囲の1文字ずつ
+    for(var l=st.s.l;l<=st.e.l;l++){
+      var x=st.ls[l];
+      for(var i=(l===st.s.l?st.s.k:0), n=(l===st.e.l?st.e.k:x.c.length); i<n; i++) fn(x, i);
+    }
+  }
+  function maskAt(){       // いま打つと付く書式
+    var n=window.getSelection().focusNode, m=0;
+    for(;n && n!==ed;n=n.parentNode) m|= n.nodeName==='B'?1 : n.nodeName==='U'?2 : n.nodeName==='MARK'?4 : 0;
+    return m;
+  }
+  function active(st){     // {いま付いている文字の書式, 行の種類}
+    var m=0, r=span(st), t=st.ls[r[0]].t;
+    if(st.one) m=st.inside ? maskAt() : 0;
+    else{ var any=false; m=7; each(st, function(x, i){ any=true; m&=x.m[i]; }); if(!any) m=0; }
+    for(var l=r[0];l<=r[1];l++) if(st.ls[l].t!==t) t='';
+    return {m:m, t:t};
+  }
+  function toggleMark(bit){
+    commitIme();
+    var st=state();
+    if(!st.inside){ ed.focus({preventScroll:true}); select(st.a, st.f); st=state(); }
+    var on=active(st).m & bit;
+    if(st.one){            // 選んでいないとき：これから打つ文字に付ける
+      var mask=maskAt()^bit, l=st.ls[st.s.l];
+      show(st.ls);
+      var el=rtLineEl(l, false, {k:st.s.k, mask:mask}), old=ed.childNodes[st.s.l];
+      ed.replaceChild(el, old);
+      var w=document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+      while((n=w.nextNode())) if(n.data===ZW) break;
+      ed.focus({preventScroll:true});
+      if(n) window.getSelection().collapse(n, 1);
+      paint(); return;
+    }
+    each(st, function(x, i){ x.m[i]= on ? x.m[i]&~bit : x.m[i]|bit; });
+    apply(st.ls, st.a, st.f);
+  }
+  function setLine(t){
+    commitIme();
+    var st=state(), r=span(st), to=active(st).t===t ? '' : t;
+    for(var l=r[0];l<=r[1];l++) st.ls[l].t=to;
+    apply(st.ls, st.a, st.f);
+  }
+  function clear(){
+    commitIme();
+    var st=state(), r=span(st), l;
+    for(l=r[0];l<=r[1];l++) st.ls[l].t='';
+    if(st.one) st.ls[st.s.l].m=rtZeros(st.ls[st.s.l].c.length);
+    else each(st, function(x, i){ x.m[i]=0; });
+    apply(st.ls, st.a, st.f);
+  }
+  function enter(){
+    var st=state(), ls=st.ls, s=st.s;
+    if(!st.one) cut(ls, st.s, st.e);
+    var x=ls[s.l];
+    if(!x.c && x.t){ x.t=''; apply(ls, s, s); return; }          // 空の箇条書きなどで改行 → 抜ける
+    var nx={t:x.t==='h' ? '' : x.t, c:x.c.slice(s.k), m:x.m.slice(s.k)};
+    if(x.t==='h' && s.k===0){ nx.t='h'; x.t=''; }                // 小見出しの先頭で改行 → 上に空行
+    x.c=x.c.slice(0,s.k); x.m=x.m.slice(0,s.k);
+    ls.splice(s.l+1, 0, nx);
+    var p={l:s.l+1, k:0}; apply(ls, p, p);
+  }
+  function insert(add){
+    var st=state(), ls=st.ls, s=st.s;
+    if(!st.one) cut(ls, st.s, st.e);
+    var x=ls[s.l], tailC=x.c.slice(s.k), tailM=x.m.slice(s.k), n=add.length-1;
+    if(!x.c && add[0].t) x.t=add[0].t;
+    x.c=x.c.slice(0,s.k)+add[0].c; x.m=x.m.slice(0,s.k).concat(add[0].m);
+    var rest=add.slice(1).map(rtCopy);
+    [].splice.apply(ls, [s.l+1, 0].concat(rest));
+    var z=ls[s.l+n], p={l:s.l+n, k:z.c.length};
+    z.c+=tailC; z.m=z.m.concat(tailM);
+    apply(ls, p, p);
+  }
+  function plain(t){
+    var ls=rtLines(t);
+    if(ls.length===1){ var m=maskAt(); ls[0].m=rtZeros(ls[0].c.length, m); }
+    return ls;
+  }
+
+  /* ボタン */
+  var B=[];
+  [['小見出し','h','行を小見出しにする'],
+   ['太字','b','太字（Ctrl+B）'], ['下線','u','下線（Ctrl+U）'], ['マーカー','m','蛍光マーカーを引く'],
+   ['箇条書き','ul','行を箇条書きにする'], ['番号','ol','行に番号を付ける'], ['引用','q','行を引用として字下げする'],
+   ['書式を消す','x','選んだところ（選んでいなければその行）の書式を消す'],
+   ['戻す','undo','元に戻す（Ctrl+Z）'], ['やり直す','redo','やり直す（Ctrl+Y）']].forEach(function(d){
+    var k=d[1], b=btn(d[0], 'rt-b', function(){
+      if(RT_BIT[k]) toggleMark(RT_BIT[k]); else if(RT_LINE[k]) setLine(k);
+      else if(k==='x') clear(); else step(k==='undo' ? -1 : 1);
+    }, d[2]);
+    b.dataset.f=k; b.setAttribute('aria-label', d[2]);
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); });   // 選んだ範囲とキーボードを保つ
+    bar.appendChild(b); B.push(b);
+  });
+  function paint(){
+    var st=state(), a=active(st), r=span(st), allH=true;
+    for(var l=r[0];l<=r[1];l++) if(st.ls[l].t!=='h') allH=false;
+    B.forEach(function(b){
+      var k=b.dataset.f, on= RT_BIT[k] ? !!(a.m&RT_BIT[k]) : a.t===k;
+      if(RT_BIT[k] || RT_LINE[k]){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+      if(k==='b') b.disabled=allH;            // 小見出しはもともと太い
+      if(k==='undo') b.disabled=hi<=0;
+      if(k==='redo') b.disabled=hi>=hist.length-1;
+    });
+  }
+
+  ed.addEventListener('compositionstart', function(){ composing=true; });
+  ed.addEventListener('compositionend', function(){ composing=false; owed=true; setTimeout(function(){ if(owed && !composing && ed.isConnected) settle(); }, 0); });
+  ed.addEventListener('input', function(e){
+    if(composing || e.isComposing) tell(rtParse(ed)); else settle();
+  });
+  ed.addEventListener('beforeinput', function(e){
+    var ty=e.inputType;
+    if(ty==='historyUndo' || ty==='historyRedo'){ e.preventDefault(); step(ty==='historyUndo' ? -1 : 1); return; }
+    if(/^format/.test(ty)){
+      e.preventDefault();
+      if(ty==='formatBold') toggleMark(1); else if(ty==='formatUnderline') toggleMark(2);
+      return;
+    }
+    if(composing || e.isComposing || !e.cancelable) return;
+    if(ty==='insertParagraph' || ty==='insertLineBreak'){ e.preventDefault(); enter(); }
+    else if(ty==='deleteContentBackward'){
+      var st=state(), x=st.ls[st.s.l];
+      if(st.one && st.s.k===0 && x.t){ e.preventDefault(); x.t=''; apply(st.ls, st.a, st.f); }   // 行の先頭で消す → まず書式だけ外す
+    }
+  });
+  ed.addEventListener('keydown', function(e){
+    if(e.isComposing || e.altKey || !(e.ctrlKey || e.metaKey)) return;
+    var k=e.key.toLowerCase();
+    var f= k==='b' ? function(){ if(!B[1].disabled) toggleMark(1); } : k==='u' ? function(){ toggleMark(2); }
+         : k==='z' ? function(){ step(e.shiftKey ? 1 : -1); } : k==='y' ? function(){ step(1); } : null;
+    if(f){ e.preventDefault(); f(); }
+  });
+  /* 貼り付けは文字だけ（ほかのページの色や大きさを持ち込まない）。この欄どうしなら書式も移す */
+  var MIME='application/x-shidokuroku';
+  function copy(e){
+    var st=state(); if(st.one || !st.inside || !e.clipboardData) return false;
+    var part=st.ls.slice(st.s.l, st.e.l+1).map(rtCopy), z=part[part.length-1];
+    z.c=z.c.slice(0, st.e.k); z.m=z.m.slice(0, st.e.k);
+    part[0].c=part[0].c.slice(st.s.k); part[0].m=part[0].m.slice(st.s.k);
+    var p=rtPack(part);
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', p.text);
+    e.clipboardData.setData(MIME, JSON.stringify(p));
+    return st;
+  }
+  ed.addEventListener('copy', copy);
+  ed.addEventListener('cut', function(e){ var st=copy(e); if(st){ cut(st.ls, st.s, st.e); apply(st.ls, st.s, st.s); } });
+  ed.addEventListener('paste', function(e){
+    var c=e.clipboardData; if(!c) return;
+    e.preventDefault();
+    var t=c.getData('text/plain'), own=c.getData(MIME), p=null;
+    try{ p=own && JSON.parse(own); }catch(x){}
+    if(p && typeof p.text==='string') insert(rtLines(p.text, p.fmt));
+    else if(t) insert(plain(t));
+  });
+  ed.addEventListener('dragstart', function(e){ e.preventDefault(); });
+  ed.addEventListener('drop', function(e){
+    e.preventDefault();
+    var t=e.dataTransfer && e.dataTransfer.getData('text/plain');
+    if(t){ ed.focus({preventScroll:true}); insert(plain(t)); }
+  });
+
+  var first=rtLines(o.text, o.fmt), p0=rtPack(first), z0={l:first.length-1, k:first[first.length-1].c.length};
+  show(first);
+  ed.classList.toggle('blank', !p0.text && !first[0].t);
+  hist=[{sig:JSON.stringify([p0.text, p0.fmt]), p:p0, a:z0, f:z0}]; hi=0;
+  RT_ON=function(){
+    if(!ed.isConnected){ return; }
+    if(!composing && ed.contains(window.getSelection().focusNode)) paint();
+  };
+  wrap.appendChild(bar); wrap.appendChild(ed);
+  paint();
+  return wrap;
+}
+
 /* ---- シートの開け閉め ----
    ほかの記録へ飛んだときは、元の作品を stack に積んで「← 戻る」で帰れるようにする。
    スマホの戻るボタン（ブラウザの戻る）でも閉じられるよう、開くときに履歴を1つ積む。 */
@@ -4205,12 +4649,12 @@ var SH = {id:null, stack:[], filter:'all', draft:null, pushed:false};
 /* 書く欄は「感想」と「調べたこと」を別々に持つ（切り替えても中身は混ざらない）。
    画面に出ているほうを d.text / d.at / d.sources に読み込み、切り替えるときに parts へ戻す。
    保存すると、書いてあるほうをそれぞれ別の記録にする。 */
-function storePart(d){ var p=d.parts[d.kind]; p.at=d.at; p.text=d.text; p.sources=d.sources; }
-function loadPart(d, k){ var p=d.parts[k]; d.kind=k; d.id=p.id; d.created=p.created; d.at=p.at; d.text=p.text; d.sources=p.sources; }
+function storePart(d){ var p=d.parts[d.kind]; p.at=d.at; p.text=d.text; p.fmt=d.fmt; p.sources=d.sources; }
+function loadPart(d, k){ var p=d.parts[k]; d.kind=k; d.id=p.id; d.created=p.created; d.at=p.at; d.text=p.text; d.fmt=p.fmt; d.sources=p.sources; }
 function partOf(kind, n){
-  return n ? { id:n.id, created:n.created, at:n.at||'', text:n.text||'',
+  return n ? { id:n.id, created:n.created, at:n.at||'', text:n.text||'', fmt:n.fmt||null,
                sources:(n.sources||[]).map(function(s){ return Object.assign(blankSrc(s.type), s); }) }
-           : { id:null, created:null, at:'', text:'', sources: kind==='research' ? [blankSrc('book')] : [] };
+           : { id:null, created:null, at:'', text:'', fmt:null, sources: kind==='research' ? [blankSrc('book')] : [] };
 }
 function partSources(p){ return (p.sources||[]).map(cleanSrc).filter(function(s){ return s.title || s.url || s.isbn || s.quote; }); }
 function partFilled(p){ return !!(String(p.text||'').trim() || partSources(p).length); }
@@ -4459,7 +4903,7 @@ function noteEl(it, n){
   art.appendChild(hd);
   if(n.text){
     var tx=h('div','note-text');
-    tx.appendChild(linkified(n.text));
+    tx.appendChild(n.fmt ? richView(n.text, n.fmt) : linkified(n.text));
     art.appendChild(tx);
   }
   var srcs=n.sources||[];
@@ -4589,13 +5033,12 @@ function renderComposer(){
 
   var fTx=h('div','field');
   fTx.appendChild(h('label', null, d.kind==='research' ? '調べたこと・分かったこと' : '感想'));
-  var ta=h('textarea','big');
-  ta.value=d.text||'';
-  ta.placeholder = d.kind==='research'
+  var ph = d.kind==='research'
     ? '気になって調べたこと、分かったこと、まだ分からないこと、次に調べたいこと…'
     : (bk ? '読んで感じたこと、心に残った一文、考えたこと…' : '見て感じたこと、心に残った場面やせりふ、考えたこと…');
-  ta.addEventListener('input', function(){ d.text=ta.value; });
-  fTx.appendChild(ta);
+  fTx.appendChild(richEditor({ text:d.text, fmt:d.fmt, placeholder:ph, label:KIND[d.kind].label+'の本文',
+    onChange:function(text, fmt){ d.text=text; d.fmt=fmt; } }));
+  fTx.appendChild(h('p','fhint rt-hint','文字を選んでからボタンを押すと、そこだけに付きます。小見出し・箇条書き・番号・引用は、行ごとに付きます。'));
   c.appendChild(fTx);
 
   c.appendChild(h('div','h-lead', d.kind==='research' ? '📚 出典（どこで調べたか）' : '📚 参考にしたもの（任意）'));
@@ -4757,11 +5200,13 @@ function saveDraft(){
   kinds.forEach(function(k, ix){
     var p=d.parts[k];
     if(!partFilled(p)) return;
+    var body=rtPack(rtTrim(rtLines(p.text, p.fmt)));
     var rec={ id:p.id || ('n'+now+ix+Math.random().toString(36).slice(2,6)),
-              kind:k, date:d.date||todayStr(), text:String(p.text||'').trim(),
+              kind:k, date:d.date||todayStr(), text:body.text,
               created:p.created || (now+ix), _u:now };
     var at=String(p.at||'').trim();
     if(at) rec.at=at;
+    if(body.fmt) rec.fmt=body.fmt;
     var srcs=partSources(p);
     if(srcs.length) rec.sources=srcs;
     var idx=-1;
