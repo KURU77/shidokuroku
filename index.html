@@ -332,8 +332,8 @@
   .cite-acts .svc.go:hover{border-color:var(--accent2)}
 
   /* ---- 文章の書式（書く欄と表示で同じ見た目） ---- */
-  .rt{border:1px solid var(--line);border-radius:9px;background:var(--panel2);min-width:0}
-  .rt:focus-within{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+  .rt-wrap{border:1px solid var(--line);border-radius:9px;background:var(--panel2);min-width:0}
+  .rt-wrap:focus-within{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
   .rt-bar{position:sticky;top:-12px;z-index:2;display:flex;flex-wrap:wrap;gap:5px;padding:6px;
     background:var(--panel);border-bottom:1px solid var(--line);border-radius:9px 9px 0 0}
   .rt-b{border:1px solid var(--line);background:var(--panel);border-radius:7px;min-width:36px;min-height:34px;
@@ -689,10 +689,14 @@
   .drag-hint{font-size:11px;color:var(--muted);margin:-4px 0 8px}
 
   /* 右下のボタン */
-  .fabs{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:10px;align-items:center}
+  .fabs{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:8px;align-items:center}
   .fab{border:none;border-radius:999px;padding:13px 20px;font-size:15px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit;
        background:linear-gradient(180deg,#36806a,#2b6150);box-shadow:0 8px 22px rgba(30,70,57,.38)}
-  .cart-fab{position:relative;width:48px;height:48px;border-radius:50%;border:1px solid var(--line2);background:#fff;font-size:20px;cursor:pointer;box-shadow:var(--shadow-h)}
+  .cart-fab{position:relative;width:54px;height:54px;border-radius:50%;border:1px solid var(--line2);background:#fff;cursor:pointer;box-shadow:var(--shadow-h);
+       display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-family:inherit;color:var(--fg)}
+  .cart-fab .fi{font-size:18px;line-height:1.15}
+  .cart-fab .fl{font-size:10px;line-height:1.2;font-weight:700;white-space:nowrap}
+  @media(max-width:350px){ .fabs{gap:5px} .fab{padding:13px 13px;font-size:14px} .cart-fab{width:50px;height:50px} }
   .cart-count{position:absolute;top:-4px;right:-4px;background:#d9832e;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 6px}
   body.has-fab .wrap{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -704,6 +708,14 @@
   .modal-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}
   .modal-head h2{font-size:15px;margin:0;flex:1}
   .modal textarea{width:100%}
+  .find-box{min-height:min(62vh,520px)}
+  .find-top{position:sticky;top:-12px;z-index:2;background:var(--bg);padding:12px 0 2px;margin-top:-12px}
+  .find-box .src-find .clr-wrap{flex:1;min-width:0}
+  .find-box .results{max-height:none;overflow:visible}
+  .find-box .res:hover{transform:none}
+  .form-modal{width:min(720px,100%)}
+  .form-modal form.card{border:none;box-shadow:none;background:none;padding:0;margin:0}
+  .res .have{border:1px solid #cfe3d8;background:#e7f1ec;color:#2b6150;border-radius:5px;padding:0 6px;font-weight:700}
   @media(max-width:560px){
     .modal{padding:0;align-items:flex-end}
     .modal-box{border-radius:16px 16px 0 0;max-height:94vh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
@@ -1026,7 +1038,7 @@
 </details>
 
 <!-- ============ 取り込み ============ -->
-<section class="import">
+<section class="import" id="importBox">
   <div class="imp-head">
     <h2>🔎 作品（映像・書籍）を取り込む<small>（名称／URL／ID／ISBN）</small></h2>
     <button type="button" class="iconbtn" id="impHelpBtn" aria-expanded="false" title="貼れる URL・保存される URL">?</button>
@@ -1098,7 +1110,6 @@
       <option value="book">📖 本 (書名・ISBN)</option>
     </select>
     <button class="btn primary" id="imp-go">取り込む</button>
-    <button class="btn" id="imp-scan" type="button" title="本のバーコードをカメラで読み取る">📷 バーコード</button>
   </div>
   <div id="impStatus"></div>
   <div class="results" id="impResults"></div>
@@ -1276,7 +1287,7 @@
 <div id="listArea"></div>
 
 <footer>
-  <a href="%E8%A6%96%E8%AA%AD%E9%8C%B2%E3%83%AA%E3%82%B9%E3%83%88_%E4%BD%BF%E3%81%84%E6%96%B9%E3%82%AC%E3%82%A4%E3%83%89.pdf"
+  <a href="%E8%A6%96%E8%AA%AD%E9%8C%B2_%E4%BD%BF%E3%81%84%E6%96%B9%E3%82%AC%E3%82%A4%E3%83%89.pdf"
      target="_blank" rel="noopener" download="視読録_使い方ガイド.pdf"><b>📄 使い方ガイド（PDF）</b></a><br>
   データはこのブラウザの中（同期を使うなら、あなたの Google ドライブにも）に保存されます。バックアップは「データ」の「書き出し」から。<br>
   取り込み元：<a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> ／
@@ -1289,8 +1300,35 @@
 
 <!-- ============ 書籍：右下のボタン ============ -->
 <div class="fabs" id="fabs" hidden>
-  <button type="button" class="cart-fab" id="cartFab" aria-label="カートを開く">🛒<span class="cart-count" id="cartCount" hidden></span></button>
+  <button type="button" class="cart-fab" id="cartFab" aria-label="カートを開く"><span class="fi" aria-hidden="true">🛒</span><span class="fl">カート</span><span class="cart-count" id="cartCount" hidden></span></button>
+  <button type="button" class="cart-fab" id="manualFab" aria-label="本の情報を手入力で追加"><span class="fi" aria-hidden="true">✏️</span><span class="fl">手入力</span></button>
+  <button type="button" class="cart-fab" id="findFab" aria-label="書名で本を検索"><span class="fi" aria-hidden="true">🔎</span><span class="fl">検索</span></button>
   <button type="button" class="fab" id="scanFab">📷 スキャン</button>
+</div>
+
+<!-- ============ 書名で本を検索（書籍の右下の［検索］） ============ -->
+<div class="modal" id="findModal" hidden>
+  <div class="modal-box find-box">
+    <div class="find-top">
+      <div class="modal-head"><h2>🔎 書名で本を検索</h2><button type="button" class="btn sm ghost" data-close="findModal">✕ 閉じる</button></div>
+      <div class="src-find">
+        <input type="text" id="findQ" placeholder="例：君たちはどう生きるか（ISBN も可）" autocomplete="off" enterkeyhint="search" aria-label="書名">
+        <button type="button" class="btn primary" id="findGo">検索</button>
+      </div>
+    </div>
+    <p class="fhint" id="findStatus" role="status"></p>
+    <div class="results" id="findResults"></div>
+    <div class="imp-else" id="findElse" hidden></div>
+  </div>
+</div>
+
+<!-- ============ 本の手入力・編集（中身は上の入力フォームを移して使う） ============ -->
+<div class="modal" id="formModal" hidden>
+  <div class="modal-box form-modal">
+    <div class="modal-head"><h2 id="formModalTitle"></h2><button type="button" class="btn sm ghost" data-close="formModal">✕ 閉じる</button></div>
+    <p class="fhint" id="formMsg" hidden></p>
+    <div id="formSlot"></div>
+  </div>
 </div>
 
 <!-- ============ バーコードの読み取り ============ -->
@@ -1338,6 +1376,7 @@
     <div class="field"><label>ジャンル（3つまで）</label><div class="genre-chips" id="confirmGenres"></div></div>
     <div class="formfoot">
       <button type="button" class="btn primary" id="confirmAddBtn">登録する</button>
+      <button type="button" class="btn" id="confirmFormBtn" title="発売日・予約・メモなども入れてから登録する">✏️ くわしく入力</button>
       <button type="button" class="btn ghost" data-close="confirmModal">やめる</button>
     </div>
   </div>
@@ -3032,6 +3071,7 @@ function setStatus(msg, isErr){
   var el=$('impStatus');
   el.textContent=msg||'';
   el.className=isErr?'err':'';
+  $('formMsg').textContent=msg||''; $('formMsg').hidden=!msg;   // 書籍では取り込みのカードが無いので、入力の画面に出す
 }
 function clearResults(){ $('impResults').textContent=''; $('impElse').textContent=''; $('impElse').hidden=true; }
 /* 一覧に目当ての作品が無いとき：ほかのサイトで確かめる／題名だけ入れて手入力する */
@@ -3107,10 +3147,11 @@ function runImport(){
   });
 }
 
-function showResults(res){
-  var box=$('impResults');
+function haveLabel(b){ return b.own==='owned' ? '蔵書' : (b.own==='wish' ? '検討中' : stLabel(b.status,'book')); }
+function showResults(res, to, pick){
+  var box=to || $('impResults');
   box.textContent='';
-  res.slice(0,24).forEach(function(r){
+  res.slice(0, to ? 60 : 24).forEach(function(r){
     var b=document.createElement('button');
     b.type='button'; b.className='res';
     if(r.cover){
@@ -3128,9 +3169,11 @@ function showResults(res){
     var info=document.createElement('span');
     info.textContent=[CATS[r.cat].icon+' '+CATS[r.cat].label, r.sub].filter(Boolean).join(' · ');
     m.appendChild(info);
+    var mine = r.cat==='book' && r.isbn ? findBookByCode(r.isbn) : null;
+    if(mine) m.appendChild(h('span','have','登録済み・'+haveLabel(mine)));
     d.appendChild(t); d.appendChild(m);
     b.appendChild(d);
-    b.addEventListener('click', function(){ applyResult(r, b); });
+    b.addEventListener('click', function(){ if(pick) pick(r); else applyResult(r, b); });
     box.appendChild(b);
   });
 }
@@ -3338,13 +3381,51 @@ function syncStarLabel(){
   $('starIcon').style.opacity = on ? '' : '.4';
 }
 /* 手入力の欄は、はじめは閉じておき、押したとき・取り込んだとき・編集するときにひらく */
-function openForm(){ $('formBox').open=true; }
-function closeForm(){ $('formBox').open=false; }
+/* 映像作品では一覧の上のカードの中に、書籍（と本の編集）ではダイアログの中に出す。フォームは1つを移して使う */
+function openForm(){
+  var ed=editingId && items.find(function(x){ return x.id===editingId; });
+  var dlg=ui.domain==='book' || !!(ed && isBook(ed.cat));
+  $('f-cat').closest('.field').hidden = dlg && !ed;       // 書籍の画面から足すのは本だけ
+  if(dlg){
+    $('formBox').open=false;
+    $('formSlot').appendChild($('form'));
+    $('formModalTitle').textContent='✏️ '+$('formTitle').textContent;
+    $('cancelBtn').hidden=false;
+    showModal('formModal');
+    $('formModal').querySelector('.modal-box').scrollTop=0;
+  }else $('formBox').open=true;
+}
+function closeForm(){
+  if($('form').parentNode!==$('formBox')){ $('formBox').appendChild($('form')); hideModal('formModal'); }
+  $('f-cat').closest('.field').hidden=false;
+  $('formBox').open=false;
+}
+/* 書きかけのまま閉じようとしたら確かめる。足すときに自動で変わる欄（種類・リストなど）は見比べない */
+var formSig0='';
+function formSig(){
+  return JSON.stringify([].map.call($('form').elements, function(e){
+    if(!e.id || (!editingId && /^f-(cat|status|own|loc)$/.test(e.id))) return 0;
+    return e.type==='checkbox' ? e.checked : e.value;
+  }));
+}
+function leaveForm(){
+  if(formSig()!==formSig0 && !confirm('入力した内容は保存されていません。閉じますか？')) return false;
+  resetForm(); closeForm(); setStatus('');
+  return true;
+}
+/* 書籍の右下の［手入力］ */
+function openBookForm(title){
+  resetForm(); setStatus('');
+  if(title){ $('f-title').value=title; renderLinkPreview(); }
+  openForm();
+  if(!title) $('f-title').focus();
+}
 function scrollToForm(){
+  if(!$('formModal').hidden) return;
   var y=$('formBox').getBoundingClientRect().top+window.scrollY-10;
   window.scrollTo({top:Math.max(0,y), behavior:'smooth'});
 }
-function defaultStatus(){ return STATUS[tab] ? tab : (shelfMode() ? 'someday' : 'sched'); }
+function defaultStatus(){ return STATUS[tab] ? tab : (shelfMode() || ui.domain==='book' ? 'someday' : 'sched'); }
 function resetForm(){
   editingId=null; pendingSrc=null;
   $('form').reset();
@@ -3358,6 +3439,7 @@ function resetForm(){
   $('cancelBtn').hidden=true;
   $('editNote').hidden=true;
   syncFormRows(); syncStarLabel(); renderLinkPreview();
+  formSig0=formSig();
 }
 function startEdit(id){
   var it=items.find(function(x){ return x.id===id; });
@@ -3392,8 +3474,10 @@ function startEdit(id){
   $('editNote').hidden=false;
   $('formTitle').textContent='『'+it.title+'』を編集中';
   $('formBox').classList.add('editing');
+  setStatus('');
   openForm();
   syncFormRows(); syncStarLabel(); renderLinkPreview();
+  formSig0=formSig();
   scrollToForm();
 }
 // http/https のみ通す。javascript: などを弾き、スキームがなければ補う
@@ -3416,6 +3500,10 @@ function numOrNull(id){
 $('f-cat').addEventListener('change', function(){ syncFormRows(); renderLinkPreview(); });
 $('f-isbn').addEventListener('input', renderLinkPreview);
 $('f-status').addEventListener('change', syncFormRows);
+$('f-date').addEventListener('change', function(){      // これから出る本の発売日を入れたら「発売予定」に
+  var n=daysUntil($('f-date').value);
+  if(!editingId && isBook($('f-cat').value) && $('f-status').value==='someday' && n!==null && n>=0){ $('f-status').value='sched'; syncFormRows(); }
+});
 $('f-fav').addEventListener('change', syncStarLabel);
 $('f-official').addEventListener('input', renderLinkPreview);
 $('f-title').addEventListener('input', renderLinkPreview);   // 検索リンクは作品名で作るため
@@ -3464,6 +3552,7 @@ $('form').addEventListener('submit', function(e){
   // 本の項目は、空なら持たせない（ほかの種類のデータを太らせない）
   var BOOK_KEYS=['author','publisher','issued','isbn','pages','cover','reserved','shop','own','loc','yomi'];
   if(!editingId && bk && pendingSrc && pendingSrc.price) data.price=pendingSrc.price;
+  if(!editingId && bk && pendingSrc && pendingSrc.genres && pendingSrc.genres.length) data.genres=pendingSrc.genres;
   if(bk && data.own && !editingId){
     data.shelfOrder=topOrder();
     if(data.own==='owned') data.ownedAt=Date.now(); else data.wishAt=Date.now();
@@ -3491,8 +3580,12 @@ $('form').addEventListener('submit', function(e){
   // 保存したものが見えるよう、映像／書籍もそちらに切り替える
   ui.domain = bk ? 'book' : 'video'; saveUI();
   if(bk && data.own) setTimeout(backfillPrices, 500);
+  if(bk && !editingId){       // 足した本が見えるよう、絞り込みを戻す（スキャンで足したときと同じ）
+    ui.own=data.own||'all'; tab='all'; shelfView.read='all'; rememberTab(); saveUI();
+  }
   save(); resetForm(); closeForm(); render();
-  setStatus('「'+title+'」を保存しました。');
+  setStatus(bk ? '' : '「'+title+'」を保存しました。');
+  if(bk && saved) toast('「'+title+'」を保存しました', '📝 記録をひらく', function(){ $('toast').hidden=true; openSheet(saved.id); });
   $('imp-q').value=''; clearResults();
   // 発売前の本（予約したもの）は、そのまま発売日をカレンダーに入れられるようにする
   if(saved && bk && saved.status==='sched'){
@@ -3587,6 +3680,7 @@ function renderDomain(){
 }
 function setDomain(d){
   if(ui.domain===d) return;
+  if(editingId && !leaveForm()) return;      // 編集中のカードを隠したままにしない
   ui.domain=d; saveUI();
   tab=ui.tabs[d] || 'sched';
   $('catFilter').value='all';
@@ -3627,7 +3721,7 @@ function renderTabs(){
   };
   var nav=$('tabs'); nav.textContent='';
   var bkd=ui.domain==='book';
-  $('imp-scan').hidden=!bkd;
+  $('importBox').hidden=bkd; $('formBox').hidden=bkd;   // 書籍では、右下の［検索］［手入力］から足す
   nav.hidden=bkd;            // 書籍ではまとめ窓の中で絞るので、タブは出さない
   if(bkd) return;
   TABS.forEach(function(t){
@@ -4026,7 +4120,7 @@ function renderList(){
         ? 'まだ記録がありません。作品や本の「📝 記録」から、感想や調べたことを書けます。'
         : (items.filter(inDomain).length ? '該当するものがありません。'
           : (ui.domain==='book'
-              ? 'まだ本がありません。上の「作品（映像・書籍）を取り込む」に書名か ISBN を入れるか、「本を手入力で追加する」から追加してみてください。'
+              ? 'まだ本がありません。右下の［📷 スキャン］でバーコードを読み取るか、［🔎 検索］で書名から探すか、［✏️ 手入力］で追加してみてください。'
               : 'まだ作品がありません。上の「作品（映像・書籍）を取り込む」に作品名を入れるか、「作品を手入力で追加する」から追加してみてください。')));
     area.appendChild(e);
     return;
@@ -4372,7 +4466,7 @@ function rtParse(root, pts){
 var RT_ON=null;   // いま画面にある編集欄（選択が動いたときに知らせる相手）
 document.addEventListener('selectionchange', function(){ if(RT_ON) RT_ON(); });
 function richEditor(o){
-  var wrap=h('div','rt'), bar=h('div','rt-bar'), ed=h('div','rt-ed');
+  var wrap=h('div','rt-wrap'), bar=h('div','rt-bar'), ed=h('div','rt-ed');
   bar.setAttribute('role','toolbar'); bar.setAttribute('aria-label','文字の書式');
   ed.contentEditable='true';
   ed.setAttribute('role','textbox'); ed.setAttribute('aria-multiline','true'); ed.setAttribute('aria-label', o.label);
@@ -5728,6 +5822,7 @@ function newBookItem(info, dest, loc, genres){
     if(n!==null && n>=0){ it.date=info.pub.date; it.status='sched'; }   // 発売前の本は発売予定に
   }
   if(/^97[89]\d{10}$/.test(code)){ it.url='https://www.hanmoto.com/bd/isbn/'+code; it.ref='openbd:'+code; }
+  if(!it.url && info.url){ it.url=info.url; it.ref=info.ref||''; }
   if(dest){
     it.own=dest;
     if(dest==='owned'){ it.loc=loc||shelf.locations[0]||''; it.ownedAt=now; } else it.wishAt=now;
@@ -5860,6 +5955,48 @@ async function onScanned(code){
     : '「'+info.title+'」を'+(dest==='owned'?'蔵書':(dest==='wish'?'検討中':'読みたい本'))+'に登録しました', notFound);
 }
 
+/* ---------- 書名で本を検索（書籍の右下の［検索］） ----------
+   選ぶとスキャンと同じ登録の確認が出る。前の検索結果は残しておき、ひらき直せば続きから選べる */
+var FIND={seq:0, list:null, term:''};
+function findSay(msg, err){ $('findStatus').textContent=msg||''; $('findStatus').style.color=err ? 'var(--danger)' : ''; }
+function drawFind(){
+  var l=FIND.list; if(!l) return;
+  showResults(l, $('findResults'), function(r){ lookupAndConfirm(r.isbn||'', r); });
+  findSay(l.length ? l.length+'件見つかりました'+(l.length>60 ? '（先に60件を出しています。書名を長めに入れると絞れます）' : '')+'。押すと登録の画面が出ます。'
+                   : '見つかりませんでした。書名の一部だけ、または ISBN でも試してみてください。', !l.length);
+  findElse();
+}
+function findElse(){
+  var box=$('findElse'); box.textContent=''; box.hidden=false;
+  box.appendChild(h('span','ie-lb','目当ての本が無いとき'));
+  box.appendChild(btn('✏️ この書名で手入力する','btn sm', function(){ hideModal('findModal'); openBookForm(FIND.term); }));
+}
+function openFind(){
+  showModal('findModal');
+  if(FIND.list) drawFind();        // 登録済みの印を新しくする
+  $('findQ').focus(); $('findQ').select();
+}
+function clearFind(){ FIND.seq++; FIND.list=null; $('findGo').disabled=false; $('findResults').textContent=''; $('findElse').hidden=true; findSay(''); }
+function runFind(){
+  var term=$('findQ').value.trim(); if(!term) return;
+  var ref=parseRef(term), code=ref && ref.kind==='isbn' ? ref.id : (isMagazineCode(compactCode(term)) ? compactCode(term) : '');
+  clearFind();
+  $('findQ').blur();               // スマホのキーボードをしまって、結果を見えるようにする
+  if(code){ lookupAndConfirm(code); return; }
+  if(/^https?:/i.test(term)){ findSay('ここで読めるリンクは、Amazon の紙の本のページだけです。書名か ISBN を入れてください。', true); return; }
+  var seq=FIND.seq; FIND.term=term;
+  $('findGo').disabled=true; findSay('検索しています…');
+  bookSearch(term).then(function(l){
+    if(seq!==FIND.seq) return;
+    $('findGo').disabled=false; FIND.list=l; drawFind();
+    $('findModal').querySelector('.modal-box').scrollTop=0;
+  }).catch(function(){
+    if(seq!==FIND.seq) return;
+    $('findGo').disabled=false; findElse();
+    findSay(navigator.onLine===false ? 'オフラインのため検索できません。通信できるようになってから、もう一度お試しください。' : '通信できませんでした。少し待ってから、もう一度お試しください。', true);
+  });
+}
+
 /* ---------- 読み取った本の登録確認 ---------- */
 var pending=null, pendingDest='owned', pendingGenres=[];
 function setPendingDest(d){
@@ -5867,22 +6004,36 @@ function setPendingDest(d){
   [].forEach.call(document.querySelectorAll('#destSeg button'), function(b){ b.classList.toggle('on', b.dataset.dest===d); });
   $('confirmLocField').hidden = d!=='owned';
 }
-async function lookupAndConfirm(code){
-  var ex=findBookByCode(code);
+/* 検索結果の1件を、登録の確認で使う形にする */
+function infoFromResult(r){
+  return { isbn:r.isbn||'', title:r.title, author:r.author||'', publisher:r.publisher||'', cover:r.cover||'', totalPages:+r.pages||null,
+           price:r.price||null, yomi:r.yomi ? toHira(r.yomi) : '', pub:(r.issued||r.date) ? {label:r.issued||'', date:r.date||''} : null,
+           url:r.url||'', ref:r.src ? r.src+':'+(r.isbn||r.id) : '' };
+}
+var confirmSeq=0;      // 続けて選んだとき、前の本の返事で上書きしないための番号
+/* found：書名の検索で選んだ結果（あれば、調べ直しても足りない項目をこれで補う） */
+async function lookupAndConfirm(code, found){
+  var ex=code ? findBookByCode(code) : null, seq=++confirmSeq, base=found ? infoFromResult(found) : null;
   if(ex){
+    hideModal('findModal');
     toast('この本は登録済みです（'+(ex.own==='owned'?'蔵書':(ex.own==='wish'?'検討中':stLabel(ex.status,'book')))+'）');
     openSheet(ex.id);
     return;
   }
   var body=$('confirmBody');
-  body.innerHTML='<p class="h-note" style="padding:14px 0">調べています…（'+codeLabel(code)+' '+escHTML(code)+'）<br>出版社の情報・国立国会図書館などを探しています</p>';
+  body.innerHTML='<p class="h-note" style="padding:14px 0">調べています…（'+(base ? escHTML(base.title) : codeLabel(code)+' '+escHTML(code))+'）<br>出版社の情報・国立国会図書館などを探しています</p>';
   fillLocSelect($('confirmLocation'), shelfView.loc!=='all' ? shelfView.loc : undefined);
   pendingGenres=[];
   renderGenreChips($('confirmGenres'), pendingGenres, function(next){ pendingGenres=next; });
   setPendingDest(shelfMode() || (tab==='someday' || tab==='sched' ? '' : 'owned'));
   pending=null;
   showModal('confirmModal');
-  var info=await fetchBookInfo(code);
+  var info=code ? await fetchBookInfo(code) : null;
+  if(seq!==confirmSeq || $('confirmModal').hidden) return;
+  if(base){
+    if(!info || info.title==='(タイトル不明)') info=Object.assign({}, info||{}, {isbn:code, title:base.title});
+    Object.keys(base).forEach(function(k){ if(!info[k]) info[k]=base[k]; });
+  }
   if(!info) info={ isbn:code, title:'', author:'', publisher:'', cover:'', totalPages:null, notFound:true };
   pending=info;
   var cover=info.cover ? '<img src="'+escHTML(info.cover)+'" alt="">' : '<div class="no-cover">表紙なし</div>';
@@ -5897,16 +6048,16 @@ async function lookupAndConfirm(code){
       '<div>'+codeLabel(code)+'：'+escHTML(code)+'</div></div>';
   }else{
     body.innerHTML=cover+'<div class="confirm-meta"><h3>'+escHTML(info.title)+'</h3>'+
-      '<div>'+escHTML(authorText(info.author))+'</div><div>'+escHTML(info.publisher)+(info.pub&&info.pub.label?'　'+escHTML(info.pub.label):'')+'</div>'+
-      '<div>ISBN：'+escHTML(code)+(info.totalPages?'　'+info.totalPages+'ページ':'')+'</div>'+
+      '<div>'+escHTML(authorText(info.author))+'</div><div>'+escHTML(info.publisher||'')+(info.pub&&info.pub.label?'　'+escHTML(info.pub.label):'')+'</div>'+
+      '<div>'+[code ? 'ISBN：'+escHTML(code) : '', info.totalPages ? info.totalPages+'ページ' : ''].filter(Boolean).join('　')+'</div>'+
       (info.price ? '<div class="confirm-price">定価 '+priceText(info.price)+'</div>' : '')+
       (priceSourceNote(info.price) ? '<p class="price-note">'+priceSourceNote(info.price)+'</p>' : '')+
       (info.pub && info.pub.date && daysUntil(info.pub.date)>=0 ? '<div style="color:var(--accent)">発売前の本です（'+fmtDate(info.pub.date,true)+' 発売）。「発売予定」に入ります。</div>' : '')+
       '</div>';
   }
 }
-function addPending(){
-  if(!pending) return;
+/* 確認の画面の内容（見つからなかった本は、その場で書いたものを足す） */
+function pendingInfo(){
   var info=Object.assign({}, pending);
   if($('cfTitle')){
     info.title=$('cfTitle').value.trim() || codeLabel(info.isbn)+' '+info.isbn;
@@ -5915,10 +6066,30 @@ function addPending(){
     var p=parseInt($('cfPages').value,10); info.totalPages=p>0?p:null;
     var y=parseInt($('cfPrice').value,10); info.price=y>0?{total:y, source:'manual'}:null;
   }
+  return info;
+}
+/* ［くわしく入力］：発売日・予約・メモなども入れてから登録する */
+function pendingToForm(){
+  if(!pending) return;
+  var info=pendingInfo(), dest=pendingDest, loc=$('confirmLocation').value, genres=pendingGenres;
+  pending=null;
+  hideModal('confirmModal'); hideModal('findModal');
+  resetForm();
+  applyResult({ src:'openbd', id:'', title:info.title, cat:'book', author:authorText(info.author), publisher:info.publisher, isbn:info.isbn,
+                pages:info.totalPages, cover:info.cover, price:info.price, yomi:info.yomi, issued:(info.pub&&info.pub.label)||'', date:(info.pub&&info.pub.date)||'',
+                url:info.url || (/^97[89]\d{10}$/.test(info.isbn) ? 'https://www.hanmoto.com/bd/isbn/'+info.isbn : '') });
+  pendingSrc.ref = info.ref || (info.isbn ? 'openbd:'+info.isbn : '');
+  pendingSrc.genres = pruneGenreSel(genres).slice(0,MAX_GENRES);
+  $('f-own').value=dest; if(dest==='owned') fillLocSelect($('f-loc'), loc);
+  syncFormRows(); renderLinkPreview();
+}
+function addPending(){
+  if(!pending) return;
+  var info=pendingInfo();
   var it=newBookItem(info, pendingDest, $('confirmLocation').value, pendingGenres);
   items.push(it);
   pending=null;
-  hideModal('confirmModal');
+  hideModal('confirmModal'); hideModal('findModal');
   ui.domain='book'; saveUI();
   // 登録した本が見えるよう、絞り込みを「すべて」に戻す
   ui.own = pendingDest || 'all'; tab='all'; shelfView.read='all';
@@ -6641,7 +6812,6 @@ function renderShared(){
 
 /* ================= ボタンなどのつなぎ ================= */
 $('scanFab').addEventListener('click', openScanner);
-$('imp-scan').addEventListener('click', openScanner);
 $('cartFab').addEventListener('click', function(){ renderCart(); showModal('cartModal'); });
 $('refreshBtn').addEventListener('click', function(){ kuIds=null; renderRefresh(); showModal('refreshModal'); });
 $('refreshRunBtn').addEventListener('click', runRefresh);
@@ -6656,6 +6826,12 @@ $('contDest').addEventListener('change', syncContOpts);
   b.addEventListener('click', function(){ setPendingDest(b.dataset.dest); });
 });
 $('confirmAddBtn').addEventListener('click', addPending);
+$('confirmFormBtn').addEventListener('click', pendingToForm);
+$('findFab').addEventListener('click', openFind);
+$('manualFab').addEventListener('click', function(){ openBookForm(''); });
+$('findGo').addEventListener('click', runFind);
+$('findQ').addEventListener('keydown', function(e){ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); runFind(); } });
+$('findQ').addEventListener('input', function(){ if(!$('findQ').value) clearFind(); });
 $('shareSendBtn').addEventListener('click', sendShare);
 $('shareCopyBtn').addEventListener('click', copyShare);
 $('shareMemo').addEventListener('change', function(){
@@ -6689,10 +6865,10 @@ $('qrBtn').addEventListener('click', function(){
   }catch(e){ alert('QRコードを作れませんでした。リンクの共有をお使いください。'); }
 });
 [].forEach.call(document.querySelectorAll('[data-close]'), function(b){
-  b.addEventListener('click', function(){ hideModal(b.dataset.close); });
+  b.addEventListener('click', function(){ if(b.dataset.close==='formModal') leaveForm(); else hideModal(b.dataset.close); });
 });
 [].forEach.call(document.querySelectorAll('.modal'), function(m){
-  m.addEventListener('click', function(e){ if(e.target===m) hideModal(m.id); });
+  m.addEventListener('click', function(e){ if(e.target!==m) return; if(m.id==='formModal') leaveForm(); else hideModal(m.id); });
 });
 
 /* ================= 書き出し・読み込み・引き継ぎ =================
@@ -7904,12 +8080,12 @@ function attachClear(inp){
   });
   wrap.appendChild(b);
 }
-['imp-q','search','manualIsbn'].forEach(function(id){ attachClear($(id)); });
+['imp-q','search','manualIsbn','findQ'].forEach(function(id){ attachClear($(id)); });
 
 /* ISBN を貼り付けたら、その場でハイフンなどを取り除く。
    スマホのキーボードの「貼り付け候補」は貼り付けとして伝わらないので、一度に長く入ったときも同じに扱う。
    手で1文字ずつ打っている途中は変えない */
-['imp-q','search','manualIsbn','f-isbn'].forEach(function(id){ $(id).dataset.isbn='1'; });
+['imp-q','search','manualIsbn','findQ','f-isbn'].forEach(function(id){ $(id).dataset.isbn='1'; });
 document.addEventListener('input', function(e){
   var t=e.target;
   if(!t || !t.dataset || !t.dataset.isbn || e.isComposing) return;
