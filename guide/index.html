@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>視読録の使い方 — 図と文字だけの軽いガイド</title>
-<meta name="description" content="見た作品・読んだ本・蔵書の記録帳「視読録」の使い方を、図と文字だけで説明します。動画を使わないので、通信量をほとんど使いません。">
+<title>視読録の使い方</title>
+<meta name="description" content="見た作品・読んだ本・蔵書の記録帳「視読録」の使い方を、図と文字で説明します。">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://kuru77.github.io/shidokuroku/guide/">
 <meta name="theme-color" content="#f7f9fd">
@@ -35,7 +35,9 @@ b{font-weight:700}
 .name img{width:58px;height:58px;border-radius:14px}
 h1{font-size:clamp(27px,7vw,40px);line-height:1.25;margin:0;letter-spacing:.01em}
 .lead{max-width:40em;margin:16px 0 0}
-.light{max-width:40em;margin:12px 0 0;color:var(--muted);font-size:15px}
+/* アプリが最初の1回だけ自動でひらいたとき（#first）にだけ出す */
+.first{display:none;scroll-margin-top:600px;max-width:42em;margin:18px 0 0;padding:12px 16px;border-radius:12px;background:var(--soft)}
+.first:target{display:block}
 .go{display:inline-block;margin:20px 0 0;padding:11px 24px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none}
 .go:hover{background:#2f52c0}
 
@@ -45,12 +47,16 @@ h1{font-size:clamp(27px,7vw,40px);line-height:1.25;margin:0;letter-spacing:.01em
 .toc ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .toc a{display:block;padding:7px 0;text-decoration:none;font-size:15px;line-height:1.5;border-top:1px solid var(--soft)}
 .toc a:hover{text-decoration:underline}
-.back{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;padding:9px 16px;border-radius:99px;background:var(--ink);color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+.float{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;display:flex;border-radius:99px;background:var(--ink);overflow:hidden}
+.float a{padding:9px 16px;color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+.float a+a{border-left:1px solid #5b647d}
+.toc .app{display:none}
 @media (min-width:900px){
   .cols{display:grid;grid-template-columns:216px minmax(0,1fr);gap:48px;align-items:start}
   .toc{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
   .toc ol{grid-template-columns:1fr}
-  .back{display:none}
+  .float{display:none}
+  .toc .app{display:block;margin-top:10px;padding:8px 0;border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;text-align:center}
 }
 
 /* 本文 */
@@ -92,6 +98,11 @@ figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:42em}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr)}
 .f1{flex:1}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) 24px 24px minmax(0,1fr);gap:6px;font-size:11px}
+.tiles>.bx{display:grid;align-content:center;padding:5px 6px}
+.tiles>:nth-child(3){grid-column:2/4;padding:4px 0}
+.tiles>:nth-child(5){grid-column:1/3}
+.tiles>:nth-child(6){grid-column:3/5}
 .bx{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:6px 8px}
 .in{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 8px;color:var(--muted)}
 .c{text-align:center}
@@ -152,7 +163,7 @@ details:last-of-type{border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:700;padding:12px 0}
 details p{margin:0 0 14px}
 footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
-@media print{.back,.toc,.go{display:none}.cols{display:block}section{break-inside:auto}figure{break-inside:avoid}}
+@media print{.float,.toc,.go{display:none}.cols{display:block}section{break-inside:auto}figure{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -161,7 +172,7 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
 <header class="top" id="top">
   <div class="name"><img src="../icon.svg" alt="" width="58" height="58"><h1>視読録の使い方</h1></div>
   <p class="lead">視読録（しどくろく）は、見た作品と読んだ本を並べて、<b>感想</b>と<b>調べたこと</b>を言葉で書き残す記録帳です。本はバーコードを読み取って、蔵書としても管理できます。</p>
-  <p class="light">このページは図と文字だけでできています。通信量は全部で約15KB。動画を見るときのようにデータ量を気にしなくて大丈夫です。</p>
+  <p class="first" id="first">この使い方のページは、最初の1回だけ自動でひらきます。次からは、アプリの上にある <kbd>📖 使い方</kbd> からひらけます。</p>
   <a class="go" href="../">アプリを開く</a>
 </header>
 
@@ -183,6 +194,7 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
     <li><a href="#home">ホーム画面に置く</a></li>
     <li><a href="#help">困ったときは</a></li>
   </ol>
+  <a class="app" href="../">アプリを開く</a>
 </nav>
 
 <main>
@@ -211,9 +223,9 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
 
   <h3>映像作品の画面</h3>
   <figure class="pair">
-    <div class="scr" role="img" aria-label="映像作品の画面の図。上から、4つのタイル、作品を取り込む欄、映像作品と書籍の切り替え、6つのタブ、作品のカード">
-      <div class="g2 at"><span class="n">1</span>
-        <div class="bx">▶ <b>配信サービス</b></div><div class="bx">☁️ <b>端末間の同期</b></div>
+    <div class="scr" role="img" aria-label="映像作品の画面の図。上から、5つのタイル、作品を取り込む欄、映像作品と書籍の切り替え、6つのタブ、作品のカード">
+      <div class="tiles at"><span class="n">1</span>
+        <div class="bx">▶ <b>配信サービス</b></div><div class="bx c">📖<br><b>使い方</b></div><div class="bx">☁️ <b>端末間の同期</b></div>
         <div class="bx">🔔 <b>お知らせ</b></div><div class="bx">⚙️ <b>設定・データ</b></div></div>
       <div class="bx at"><span class="n">2</span><span class="t">🔎 作品を取り込む</span>
         <div class="r" style="margin-top:5px"><div class="in f1">題名など</div><div class="bx on">取り込む</div></div></div>
@@ -226,7 +238,7 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
         <div class="r" style="margin-top:5px"><div class="bx">📝 記録</div><div class="bx">編集</div><div class="bx">削除</div></div></div>
     </div>
     <ol class="keys">
-      <li><span class="n">1</span><span><b>4つのタイル</b>　押すと、その設定が下にひらきます。</span></li>
+      <li><span class="n">1</span><span><b>上のタイル</b>　［使い方］は、このページ。ほかの4つは、押すとその設定が下にひらきます。</span></li>
       <li><span class="n">2</span><span><b>足す場所</b>　題名で探すか、手入力で追加します。</span></li>
       <li><span class="n">3</span><span><b>映像作品と書籍の切り替え</b></span></li>
       <li><span class="n">4</span><span><b>タブ</b>　「予定」は日付が近い順。「いつか」は日付の決まっていない、いつか見たいもの。「記録あり」は書いたものが新しい順に並びます。</span></li>
@@ -519,12 +531,12 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
 </section>
 
 <footer>
-  <p><a href="../">視読録をひらく</a>　／　<a href="../%E8%A6%96%E8%AA%AD%E9%8C%B2_%E4%BD%BF%E3%81%84%E6%96%B9%E3%82%AC%E3%82%A4%E3%83%89.pdf">印刷用の使い方ガイド（PDF・約240KB）</a>　／　<a href="../privacy.html">プライバシーポリシー</a></p>
+  <p><a href="../">視読録をひらく</a>　／　<a href="../%E8%A6%96%E8%AA%AD%E9%8C%B2_%E4%BD%BF%E3%81%84%E6%96%B9%E3%82%AC%E3%82%A4%E3%83%89.pdf">印刷用の使い方ガイド（PDF）</a>　／　<a href="../privacy.html">プライバシーポリシー</a></p>
 </footer>
 
 </main>
 </div>
 </div>
-<a class="back" href="#toc">もくじ</a>
+<div class="float"><a href="../">アプリへ</a><a href="#toc">もくじ</a></div>
 </body>
 </html>

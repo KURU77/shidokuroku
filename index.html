@@ -13,6 +13,28 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="視読録">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+/* 使い方のページを、端末ごとに最初の1回だけ自動でひらく。
+   画面を描く前に移るので、ここ（head）に置く。割り込まないとき：
+     Google ログインから戻ってきた・共有リンク（?book=）で来た・通信がない・アプリ版 … 印を付けず、次にふつうに開いたときにひらく
+     使い方のページから来た … もう読んでいるので、印だけ付ける
+   ひらく前に印を付ける（ページが出せなかったときに、何度も飛ばされないように） */
+(function(){
+  try{
+    var K='shidoku.guide.v1', C=window.Capacitor;
+    if(localStorage.getItem(K)) return;
+    if(C && C.isNativePlatform && C.isNativePlatform()) return;
+    if(/[?&]book=/.test(location.search) || /access_token=|error=/.test(location.hash)) return;
+    var home=location.origin+location.pathname.replace(/[^\/]*$/, '');
+    var read=document.referrer.indexOf(home+'guide/')===0;
+    if(!read && navigator.onLine===false) return;
+    localStorage.setItem(K, '1');
+    if(read) return;
+    window.toGuide=true;
+    location.replace('guide/#first');
+  }catch(e){}
+})();
+</script>
 <style>
   /* 端末の設定にかかわらず、つねに明るい配色にする */
   :root{
@@ -606,8 +628,18 @@
      蔵書（マイ本棚から統合した部分）
      ================================================================ */
   .wrap{padding-top:calc(14px + env(safe-area-inset-top))}
-  .quick{grid-template-columns:repeat(4,minmax(0,1fr))}
-  @media(max-width:620px){ .quick{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .quick{grid-template-columns:minmax(0,1fr) auto repeat(3,minmax(0,1fr))}
+  .qguide{text-decoration:none}
+  /* 狭い画面：上の段は 配信・使い方・同期、下の段は お知らせ・設定。使い方だけ、絵の下に名前を置いて幅を詰める */
+  @media(max-width:345px){ .qtile[data-panel] .qi{display:none} }
+  @media(max-width:780px){
+    .quick{grid-template-columns:minmax(0,1fr) 28px 28px minmax(0,1fr)}
+    .qguide{grid-column:2/4;flex-direction:column;justify-content:center;gap:2px !important;padding:5px 2px !important}
+    .qguide small{display:none}
+    .qguide .qi{flex-basis:auto;width:24px}
+    .quick .qtile[data-panel=notifyPanel]{grid-column:1/3}
+    .quick .qtile[data-panel=dataPanel]{grid-column:3/5}
+  }
 
   /* 書籍の絞り込み */
   .shelfbar{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:8px 10px;margin:0 0 10px;box-shadow:var(--shadow)}
@@ -890,6 +922,9 @@
   <button type="button" class="qtile" data-panel="svcPanel" aria-expanded="false">
     <span class="qi">▶</span><span class="qt"><b>配信サービス</b><small id="qSvc"></small></span>
   </button>
+  <a class="qtile qguide" id="guideLink" href="guide/">
+    <span class="qi">📖</span><span class="qt"><b>使い方</b><small>図と文字で見る</small></span>
+  </a>
   <button type="button" class="qtile" data-panel="syncPanel" aria-expanded="false">
     <span class="qi">☁️</span><span class="qt"><b>端末間の同期</b><small class="sync-badge" id="syncBadge"></small></span>
   </button>
@@ -1287,7 +1322,6 @@
 <div id="listArea"></div>
 
 <footer>
-  <a href="guide/" id="guideLink"><b>📖 使い方（図と文字のページ）</b></a><br>
   <a href="%E8%A6%96%E8%AA%AD%E9%8C%B2_%E4%BD%BF%E3%81%84%E6%96%B9%E3%82%AC%E3%82%A4%E3%83%89.pdf"
      target="_blank" rel="noopener" download="視読録_使い方ガイド.pdf"><b>📄 使い方ガイド（PDF）</b></a><br>
   データはこのブラウザの中（同期を使うなら、あなたの Google ドライブにも）に保存されます。バックアップは「データ」の「書き出し」から。<br>
@@ -7619,14 +7653,14 @@ $('toastX').addEventListener('click', function(){ clearTimeout(toastTimer); $('t
    3つを横に並べ、押した1つだけを下にひらく。もう一度押すと閉じる。 */
 var PANELS=['svcPanel','syncPanel','notifyPanel','dataPanel'];
 function updateQuick(){
-  [].forEach.call(document.querySelectorAll('.qtile'), function(b){
+  [].forEach.call(document.querySelectorAll('.qtile[data-panel]'), function(b){
     b.setAttribute('aria-expanded', $(b.dataset.panel).open ? 'true' : 'false');
   });
   var names=SERVICES.filter(function(x){ return myServices.indexOf(x.key)>-1; }).map(function(x){ return x.label; });
   $('qSvc').textContent = names.length ? names.slice(0,2).join('・')+(names.length>2 ? ' ほか'+(names.length-2) : '') : '未選択';
   $('qNotify').textContent = (['当日','前日'][+notify.days] || (notify.days+'日前'))+' '+notify.time;
 }
-[].forEach.call(document.querySelectorAll('.qtile'), function(b){
+[].forEach.call(document.querySelectorAll('.qtile[data-panel]'), function(b){
   b.addEventListener('click', function(){
     var id=b.dataset.panel, willOpen=!$(id).open;
     PANELS.forEach(function(p){ $(p).open = (p===id) && willOpen; });
@@ -7998,7 +8032,7 @@ function renderSync(){
   var body=$('syncBody'); if(!body) return;
   var badge=$('syncBadge'), btn=$('syncBtn')||document.createElement('button');
   var st = SM.signedIn ? SYNC.state : 'off';
-  badge.textContent = SM.signedIn ? syncLabel() : (IS_NATIVE ? 'Web 版のみ' : 'ログインしていません');
+  badge.textContent = SM.signedIn ? syncLabel() : (IS_NATIVE ? 'Web 版のみ' : '未ログイン');
   badge.className='sync-badge '+st;
   btn.hidden=!SM.signedIn;
   btn.className='btn sm ghost sync-btn '+st;
@@ -8111,7 +8145,8 @@ updateNotifyUI();
 renderSync();
 quickReady=true; updateQuick(); updImpPlaceholder();
 if(ui.domain==='book') $('imp-src').value='book', updImpPlaceholder();
-if(GS.hold) gcalStartup().then(function(){ GS.hold=false; syncStartup(); });   // カレンダーに入れ終えてから同期する
+if(window.toGuide){ /* 使い方のページへ移るところ。同期（Google への移動）で上書きしない */ }
+else if(GS.hold) gcalStartup().then(function(){ GS.hold=false; syncStartup(); });   // カレンダーに入れ終えてから同期する
 else syncStartup();
 handleSharedLink();                       // 友だちから届いた本の共有リンクで開いたとき
 setTimeout(backfillPrices, 3000);         // 同期の受信を待ってから、定価の無い蔵書に定価を補う
