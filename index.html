@@ -1287,6 +1287,7 @@
 <div id="listArea"></div>
 
 <footer>
+  <a href="guide/" id="guideLink"><b>📖 使い方（図と文字のページ）</b></a><br>
   <a href="%E8%A6%96%E8%AA%AD%E9%8C%B2_%E4%BD%BF%E3%81%84%E6%96%B9%E3%82%AC%E3%82%A4%E3%83%89.pdf"
      target="_blank" rel="noopener" download="視読録_使い方ガイド.pdf"><b>📄 使い方ガイド（PDF）</b></a><br>
   データはこのブラウザの中（同期を使うなら、あなたの Google ドライブにも）に保存されます。バックアップは「データ」の「書き出し」から。<br>
@@ -7668,6 +7669,9 @@ if(IS_NATIVE){
     else window.open(href,'_blank');
   }, true);
 
+  // 使い方のページは端末のブラウザで開く（アプリ版には入っていない）
+  var gl=$('guideLink');
+  if(gl) gl.setAttribute('href', SITE+'guide/');
   // 使い方ガイドの PDF は端末のブラウザで開く（WebView は PDF を表示できない）
   var guide=document.querySelector('footer a[download]');
   if(guide){

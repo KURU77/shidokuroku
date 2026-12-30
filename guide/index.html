@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>視読録の使い方 — 図と文字だけの軽いガイド</title>
+<meta name="description" content="見た作品・読んだ本・蔵書の記録帳「視読録」の使い方を、図と文字だけで説明します。動画を使わないので、通信量をほとんど使いません。">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kuru77.github.io/shidokuroku/guide/">
+<meta name="theme-color" content="#f7f9fd">
+<!-- 通信量を増やさないための決まり：
+     ・画像・動画・Web フォント・スクリプトを足さない（図は HTML と CSS で描く。画像はアイコンの SVG 1つだけ）
+     ・ボタンの名前や並びは、アプリの画面と同じにする。アプリを変えたらここも直す -->
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f7f9fd; --paper:#fff; --soft:#eff3fb; --line:#d9e1f0;
+  --ink:#1c2230; --muted:#5b647d;
+  --blue:#3b62d8; --blue-soft:#e8eefc;
+  --green:#2b6150; --green-soft:#e6f1ec;
+  --num:#b8431a; --mark:#ffe58a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow-wrap:anywhere}
+a{color:var(--blue)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+b{font-weight:700}
+.page{max-width:1060px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)) 90px max(18px,env(safe-area-inset-left))}
+
+/* 表紙 */
+.top{padding:34px 0 26px}
+.name{display:flex;align-items:center;gap:14px}
+.name img{width:58px;height:58px;border-radius:14px}
+h1{font-size:clamp(27px,7vw,40px);line-height:1.25;margin:0;letter-spacing:.01em}
+.lead{max-width:40em;margin:16px 0 0}
+.light{max-width:40em;margin:12px 0 0;color:var(--muted);font-size:15px}
+.go{display:inline-block;margin:20px 0 0;padding:11px 24px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none}
+.go:hover{background:#2f52c0}
+
+/* もくじ */
+.toc{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.toc h2{font-size:15px;margin:0 0 6px;padding:0;border:0}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.toc a{display:block;padding:7px 0;text-decoration:none;font-size:15px;line-height:1.5;border-top:1px solid var(--soft)}
+.toc a:hover{text-decoration:underline}
+.back{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;padding:9px 16px;border-radius:99px;background:var(--ink);color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+@media (min-width:900px){
+  .cols{display:grid;grid-template-columns:216px minmax(0,1fr);gap:48px;align-items:start}
+  .toc{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
+  .toc ol{grid-template-columns:1fr}
+  .back{display:none}
+}
+
+/* 本文 */
+section{padding:44px 0 0;scroll-margin-top:0}
+main section:first-child{padding-top:36px}
+@media (min-width:900px){main section:first-child{padding-top:0}}
+h2{font-size:24px;line-height:1.4;margin:0 0 12px;padding:0 0 8px;border-bottom:3px solid var(--blue)}
+.bk h2{border-color:var(--green)}
+h3{font-size:18px;line-height:1.5;margin:32px 0 6px}
+p{margin:0 0 12px;max-width:42em}
+.small{font-size:14px;color:var(--muted)}
+ul,ol.steps{max-width:42em;padding-left:1.4em;margin:0 0 14px}
+li{margin:0 0 5px}
+/* アプリの中のボタンの名前 */
+kbd{font:inherit;font-weight:700;font-size:.92em;white-space:nowrap;padding:1px 8px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}
+.tip{max-width:42em;margin:16px 0;padding:12px 16px;border-radius:12px;background:var(--soft)}
+.tip p{margin:0}
+.tip p+p{margin-top:6px}
+table{border-collapse:collapse;width:100%;max-width:44em;margin:8px 0 16px;font-size:15px;line-height:1.7}
+th,td{border-top:1px solid var(--line);padding:9px 10px 9px 0;text-align:left;vertical-align:top}
+tr:last-child>*{border-bottom:1px solid var(--line)}
+th{width:8.6em;font-weight:700}
+
+/* ---- 図 ---- */
+figure{margin:18px 0 22px}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:42em}
+.n{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--num);color:#fff;font:700 13px/1 system-ui,sans-serif}
+.pair{display:grid;gap:18px 30px}
+@media (min-width:640px){.pair{grid-template-columns:minmax(0,322px) minmax(0,1fr);align-items:start}}
+.keys{list-style:none;margin:0;padding:0}
+.keys li{display:flex;gap:10px;margin:0 0 12px;line-height:1.7}
+.keys .n{margin-top:3px}
+/* 画面の絵 */
+.scr{position:relative;width:100%;max-width:322px;border:2px solid var(--ink);border-radius:22px;background:#f8faff;padding:14px 12px;font-size:12px;line-height:1.45;overflow:hidden}
+.scr>*+*{margin-top:9px}
+.r{display:flex;gap:6px;align-items:center}
+.r>*{min-width:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr)}
+.f1{flex:1}
+.bx{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+.in{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 8px;color:var(--muted)}
+.c{text-align:center}
+.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.bk .on,.ongr{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.pill{border-radius:99px}
+.t{font-weight:700;font-size:13px}
+.at{position:relative}
+.at>.n{position:absolute;top:-10px;left:-11px;z-index:1;width:20px;height:20px;font-size:12px}
+.g3.c>.bx{display:grid;place-items:center}
+.card{border-left:4px solid #ff8f6b}
+.cov{aspect-ratio:2/2.9;border-radius:5px;background:#e9e2d3;border:1px solid #d8cfba;display:grid;place-items:center;text-align:center;font-size:11px;color:#4c4636;padding:4px;position:relative}
+.cov i{position:absolute;top:4px;left:4px;font-style:normal;font-size:10px;line-height:1;background:#5f6473;color:#fff;border-radius:9px;padding:3px 6px}
+.fabs{display:flex;justify-content:flex-end;gap:6px;align-items:center}
+.fab{width:48px;height:48px;border-radius:50%;background:var(--paper);border:1px solid var(--line);display:grid;place-content:center;text-align:center;font-size:10px;font-weight:700;line-height:1.3}
+.fab span{font-size:16px;display:block;line-height:1.15}
+.fab.sc{width:auto;border-radius:24px;padding:0 13px;background:var(--green);color:#fff;font-size:13px}
+/* 流れの図 */
+.flow{display:grid;gap:26px;list-style:none;margin:0;padding:0;max-width:none}
+.flow>li{position:relative;margin:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px;line-height:1.65}
+.flow>li+li::before{content:"";position:absolute;left:50%;top:-20px;margin-left:-8px;border:8px solid transparent;border-top:11px solid var(--muted);border-bottom:0}
+.flow b.h{display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:4px}
+.flow .bx,.flow .in{font-size:12px;margin-top:6px;line-height:1.5}
+@media (min-width:640px){
+  .flow{grid-auto-flow:column;grid-auto-columns:1fr;gap:28px}
+  .flow>li+li::before{left:-19px;top:50%;margin:-8px 0 0;border:8px solid transparent;border-left:11px solid var(--muted);border-right:0}
+}
+/* 文章の書式の絵 */
+.ed{background:var(--paper);border:2px solid var(--blue);border-radius:12px;overflow:hidden;font-size:14px;line-height:1.75}
+.bar{display:flex;flex-wrap:wrap;gap:5px;padding:9px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.4}
+.bar span{border:1px solid var(--line);border-radius:7px;padding:4px 8px}
+.tx{padding:10px 12px;background:#f5f8fe}
+.tx>div{margin:0}
+.hd{font-weight:700;color:#2f52c0;font-size:1.07em}
+.mk{background:linear-gradient(transparent 55%,var(--mark) 55%)}
+.sel{background:var(--blue);color:#fff}
+.qt{border-left:3px solid #b9c4de;padding-left:9px;color:var(--muted)}
+.ab{display:grid;gap:14px}
+@media (min-width:640px){.ab{grid-template-columns:1fr 1fr;gap:20px}}
+.ab p{font-weight:700;font-size:14px;margin:0 0 5px}
+/* 木の図 */
+.tree,.tree ul{list-style:none;margin:0;padding:0;max-width:none}
+.tree{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;max-width:26em}
+.tree ul{margin-left:9px;padding-left:18px;border-left:2px solid #b9cdc4}
+.tree li{margin:0;padding:4px 0}
+.tree em{font-style:normal;font-size:13px;color:var(--green);margin-left:8px}
+/* つながりの図 */
+.link{display:grid;gap:10px;justify-items:center;text-align:center;font-size:14px;line-height:1.6}
+.link .bx{width:100%;padding:12px 14px;text-align:left;border-radius:12px}
+.arw{color:var(--muted);font-weight:700;font-size:13px}
+.arw .lr,.arw .ud{font-size:26px;line-height:1}
+@media (min-width:640px){.link{grid-template-columns:1fr auto 1fr;align-items:center}.arw .ud{display:none}}
+@media (max-width:639px){.arw .lr{display:none}}
+svg{display:block;max-width:100%;height:auto}
+svg text{font-family:inherit;fill:var(--ink)}
+details{border-top:1px solid var(--line);max-width:44em}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;padding:12px 0}
+details p{margin:0 0 14px}
+footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+@media print{.back,.toc,.go{display:none}.cols{display:block}section{break-inside:auto}figure{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="top" id="top">
+  <div class="name"><img src="../icon.svg" alt="" width="58" height="58"><h1>視読録の使い方</h1></div>
+  <p class="lead">視読録（しどくろく）は、見た作品と読んだ本を並べて、<b>感想</b>と<b>調べたこと</b>を言葉で書き残す記録帳です。本はバーコードを読み取って、蔵書としても管理できます。</p>
+  <p class="light">このページは図と文字だけでできています。通信量は全部で約15KB。動画を見るときのようにデータ量を気にしなくて大丈夫です。</p>
+  <a class="go" href="../">アプリを開く</a>
+</header>
+
+<div class="cols">
+<nav class="toc" id="toc" aria-labelledby="toc-h">
+  <h2 id="toc-h">もくじ</h2>
+  <ol>
+    <li><a href="#start">はじめの3ステップ</a></li>
+    <li><a href="#screen">画面の見かた</a></li>
+    <li><a href="#add">映画・アニメを足す</a></li>
+    <li><a href="#book">本を足す</a></li>
+    <li><a href="#write">感想・調べたことを書く</a></li>
+    <li><a href="#link">作品と本を行き来する</a></li>
+    <li><a href="#find">さがす・しぼりこむ</a></li>
+    <li><a href="#shelf">蔵書を管理する</a></li>
+    <li><a href="#plan">予定とカレンダー</a></li>
+    <li><a href="#watch">配信・図書館で探す</a></li>
+    <li><a href="#sync">同期とバックアップ</a></li>
+    <li><a href="#home">ホーム画面に置く</a></li>
+    <li><a href="#help">困ったときは</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ==================== はじめ ==================== -->
+<section id="start">
+  <h2>はじめの3ステップ</h2>
+  <p>インストールも会員登録も要りません。ブラウザで開けば、すぐに使えます。</p>
+  <figure>
+    <ol class="flow">
+      <li><b class="h"><span class="n">1</span>足す</b>題名で探して、候補から選びます。
+        <div class="in">例：東京物語</div><div class="bx on c">取り込む</div></li>
+      <li><b class="h"><span class="n">2</span>見る・読む</b>終わったら、カードのボタンを押します。
+        <div class="bx c">✅ 見た</div><div class="bx c">✅ 読んだ</div></li>
+      <li><b class="h"><span class="n">3</span>書く</b>カードの［記録］から、思ったことを残します。
+        <div class="bx c">📝 記録</div><div class="bx on c">＋ 💭 感想を書く</div></li>
+    </ol>
+  </figure>
+  <div class="tip"><p>星や点数を付ける欄はありません。作品を採点するのではなく、感じたこと・分かったことを言葉のまま残すためのアプリです。</p></div>
+</section>
+
+<!-- ==================== 画面 ==================== -->
+<section id="screen">
+  <h2>画面の見かた</h2>
+  <p>一覧は<b>映像作品</b>と<b>書籍</b>の2つに分かれています。足し方としぼり方が少し違うので、分けて見ていきます。</p>
+
+  <h3>映像作品の画面</h3>
+  <figure class="pair">
+    <div class="scr" role="img" aria-label="映像作品の画面の図。上から、4つのタイル、作品を取り込む欄、映像作品と書籍の切り替え、6つのタブ、作品のカード">
+      <div class="g2 at"><span class="n">1</span>
+        <div class="bx">▶ <b>配信サービス</b></div><div class="bx">☁️ <b>端末間の同期</b></div>
+        <div class="bx">🔔 <b>お知らせ</b></div><div class="bx">⚙️ <b>設定・データ</b></div></div>
+      <div class="bx at"><span class="n">2</span><span class="t">🔎 作品を取り込む</span>
+        <div class="r" style="margin-top:5px"><div class="in f1">題名など</div><div class="bx on">取り込む</div></div></div>
+      <div class="bx">✏️ <b>作品を手入力で追加する</b></div>
+      <div class="g2 at"><span class="n">3</span><div class="bx c t" style="color:var(--blue)">🎬 映像作品</div><div class="in c t">📖 書籍</div></div>
+      <div class="g3 at c"><span class="n">4</span>
+        <div class="bx pill">お気に入り</div><div class="bx pill">予定</div><div class="bx pill">いつか</div>
+        <div class="bx pill on">見た</div><div class="bx pill">記録あり</div><div class="bx pill">すべて</div></div>
+      <div class="bx card at"><span class="n">5</span><span class="t">東京物語</span><br>🍿 映画
+        <div class="r" style="margin-top:5px"><div class="bx">📝 記録</div><div class="bx">編集</div><div class="bx">削除</div></div></div>
+    </div>
+    <ol class="keys">
+      <li><span class="n">1</span><span><b>4つのタイル</b>　押すと、その設定が下にひらきます。</span></li>
+      <li><span class="n">2</span><span><b>足す場所</b>　題名で探すか、手入力で追加します。</span></li>
+      <li><span class="n">3</span><span><b>映像作品と書籍の切り替え</b></span></li>
+      <li><span class="n">4</span><span><b>タブ</b>　「予定」は日付が近い順。「いつか」は日付の決まっていない、いつか見たいもの。「記録あり」は書いたものが新しい順に並びます。</span></li>
+      <li><span class="n">5</span><span><b>カード</b>　［記録］から感想などを書きます。左上のしおりを押すと、お気に入りに入ります。</span></li>
+    </ol>
+  </figure>
+
+  <div class="bk">
+  <h3>書籍の画面</h3>
+  <figure class="pair">
+    <div class="scr" role="img" aria-label="書籍の画面の図。上に、まとめ窓。その下に表紙の一覧。右下に、カート、手入力、検索、スキャンのボタン">
+      <div class="g2"><div class="in c t">🎬 映像作品</div><div class="bx c t" style="color:var(--blue)">📖 書籍</div></div>
+      <div class="bx at" style="border-left:4px solid var(--green)"><span class="n">1</span>
+        <div class="g3 c"><div class="bx on">すべての本</div><div class="bx">蔵書</div><div class="bx">検討中</div></div>
+        <div class="r" style="margin-top:6px"><span>並び</span><div class="bx f1">登録した順 ▾</div><div class="bx">⟳</div><div class="bx">⚙</div></div>
+        <div class="g4 c" style="margin-top:6px;row-gap:3px"><span class="ongr" style="border-radius:5px">すべて</span><span>未読</span><span>読書中</span><span>読了</span></div>
+        <div class="c" style="margin-top:3px">お気に入り・発売予定・記録あり</div></div>
+      <div class="r at"><span class="n">2</span><div class="bx f1">🔍 しぼりこみ</div><div class="bx" aria-hidden="true">▦ ☰</div></div>
+      <div class="g3 at"><span class="n">3</span><div class="cov"><i>未読</i>遠野物語</div><div class="cov"><i>読書中</i>こころ</div><div class="cov"><i>読了</i>銀河鉄道の夜</div></div>
+      <div class="fabs at" style="margin-top:14px"><span class="n" style="left:40px">4</span><div class="fab"><span>🛒</span>カート</div><div class="fab"><span>✏️</span>手入力</div><div class="fab"><span>🔎</span>検索</div><div class="fab sc">📷 スキャン</div></div>
+    </div>
+    <ol class="keys">
+      <li><span class="n">1</span><span><b>まとめ窓</b>　どの本を出すかと、並び順を決めます。上の段と下の段は組み合わせられます。</span></li>
+      <li><span class="n">2</span><span><b>しぼりこみと見せ方</b>　右のボタンで、表紙・1列・2列・3列を切り替えます。</span></li>
+      <li><span class="n">3</span><span><b>表紙の一覧</b>　押すと、その本の記録の画面がひらきます。</span></li>
+      <li><span class="n">4</span><span><b>右下のボタン</b>　本を足すときは、ここから。くわしくは「<a href="#book">本を足す</a>」へ。</span></li>
+    </ol>
+  </figure>
+  </div>
+  <p class="small">最初にどちらの画面をひらくかは、<kbd>⚙️ 設定・データ</kbd> の「最初に開いたときの画面」で決められます。</p>
+</section>
+
+<!-- ==================== 映像を足す ==================== -->
+<section id="add">
+  <h2>映画・アニメ・番組を足す</h2>
+  <h3>題名で探す</h3>
+  <ol class="steps">
+    <li>「作品（映像・書籍）を取り込む」に題名を入れて、<kbd>取り込む</kbd> を押します。</li>
+    <li>候補から選ぶと、公開日などが入った状態で入力欄がひらきます。</li>
+    <li>内容をたしかめて、<kbd>追加する</kbd> を押します。</li>
+  </ol>
+  <div class="tip"><p><b>見つからないとき</b>　題名の一部だけにするか、「日本のいちばん長い日 2015」のように公開年を足してみてください。</p></div>
+
+  <h3>URL を貼る</h3>
+  <p>同じ欄に、AniList・MyAnimeList・Wikipedia・Wikidata・Bangumi のページの URL を貼っても読み込めます。公式サイトや YouTube、Filmarks の URL は読み込めません。</p>
+
+  <h3>自分で書く</h3>
+  <p><kbd>✏️ 作品を手入力で追加する</kbd> を押すと欄がひらきます。題名だけでも登録できます。</p>
+
+  <h3>種類によって残せること</h3>
+  <table>
+    <tr><th>映画</th><td>公開日。監督や上映時間はメモに入ります。</td></tr>
+    <tr><th>アニメ</th><td>全何期のうち、何期まで見たか。カードの <kbd>＋1期</kbd> で進められます。</td></tr>
+    <tr><th>地上波</th><td>放送日・開始時刻・放送局。</td></tr>
+  </table>
+</section>
+
+<!-- ==================== 本を足す ==================== -->
+<section id="book" class="bk">
+  <h2>本を足す</h2>
+  <p>書籍の画面の右下に、4つのボタンが並んでいます。</p>
+  <figure>
+    <div class="fabs" style="justify-content:flex-start;gap:10px" role="img" aria-label="左から、カート、手入力、検索、スキャンのボタン">
+      <div class="fab"><span>🛒</span>カート</div><div class="fab"><span>✏️</span>手入力</div><div class="fab"><span>🔎</span>検索</div><div class="fab sc">📷 スキャン</div></div>
+  </figure>
+  <table>
+    <tr><th>📷 スキャン</th><td>手元に本があるとき。いちばん早い方法です。</td></tr>
+    <tr><th>🔎 検索</th><td>書名や ISBN で探したいとき。</td></tr>
+    <tr><th>✏️ 手入力</th><td>検索で見つからない本。発売前に予約した本もここで。</td></tr>
+    <tr><th>🛒 カート</th><td>買うか検討中の本の、定価の合計を見るとき。</td></tr>
+  </table>
+
+  <h3>スキャンで足す</h3>
+  <figure class="pair">
+    <svg viewBox="0 0 322 214" role="img" aria-label="本の裏表紙の図。上下に2つ並んだバーコードのうち、上の978で始まるほうを枠に合わせる">
+      <rect x="1" y="1" width="320" height="212" rx="10" fill="#fff" stroke="#1c2230" stroke-width="2"/>
+      <g fill="#1c2230"><path id="bc" d="M70 38h3v44h-3zM76 38h2v44h-2zM82 38h5v44h-5zM90 38h2v44h-2zM95 38h4v44h-4zM103 38h2v44h-2zM108 38h3v44h-3zM115 38h5v44h-5zM123 38h2v44h-2zM129 38h2v44h-2zM134 38h5v44h-5zM143 38h2v44h-2zM148 38h3v44h-3zM155 38h2v44h-2zM160 38h4v44h-4zM168 38h3v44h-3zM175 38h2v44h-2zM180 38h5v44h-5zM189 38h2v44h-2z"/></g>
+      <use href="#bc" y="88" opacity=".4"/>
+      <text x="72" y="98" font-size="14" font-weight="700">978 4 …</text><text x="72" y="186" font-size="14" opacity=".65">192 …</text>
+      <rect x="56" y="24" width="150" height="84" rx="10" fill="none" stroke="#b8431a" stroke-width="4"/>
+      <text x="220" y="62" font-size="15" font-weight="700" style="fill:#b8431a">こちらを</text><text x="220" y="83" font-size="15" font-weight="700" style="fill:#b8431a">枠に合わせる</text>
+      <text x="220" y="152" font-size="14" opacity=".75">こちらは</text><text x="220" y="172" font-size="14" opacity=".75">使いません</text>
+    </svg>
+    <div>
+      <p>裏表紙のバーコードのうち、<b>978 で始まるほう</b>を枠に合わせます（雑誌は 491 で始まるもの）。書名・著者・表紙・定価などが自動で入ります。</p>
+      <p>何冊も続けて登録するときは、<b>連続登録モード</b>にチェックを入れると、読み取るたびに自動で登録されます。</p>
+    </div>
+  </figure>
+
+  <h3>書名で検索して足す</h3>
+  <figure>
+    <ol class="flow">
+      <li><b class="h"><span class="n">1</span>書名を入れる</b><kbd>🔎 検索</kbd> を押して、書名を入れます。
+        <div class="r"><div class="in f1">吾輩は猫である</div><div class="bx on">検索</div></div></li>
+      <li><b class="h"><span class="n">2</span>候補を選ぶ</b>出版社や発行年で見分けます。
+        <div class="bx"><b>吾輩は猫である</b><br>夏目漱石・角川書店・1994年</div>
+        <div class="bx"><b>吾輩は猫である</b><br>夏目漱石・旺文社・1967年</div></li>
+      <li><b class="h"><span class="n">3</span>登録先を決める</b>持っている本なら、置き場所も選べます。
+        <div class="g3 c" style="gap:4px"><div class="bx on">蔵書</div><div class="bx">検討中</div><div class="bx">読みたい</div></div>
+        <div class="bx on c">登録する</div></li>
+    </ol>
+    <figcaption>画面を閉じても検索の結果は残るので、続きの巻も続けて登録できます。登録した本には「登録済み」の印が付きます。</figcaption>
+  </figure>
+  <p>ISBN も入れられます。ほかのサイトからコピーした、ハイフン入りのままで大丈夫です。発売日・予約・メモも書きたいときは、登録の画面で <kbd>✏️ くわしく入力</kbd> を押します。</p>
+</section>
+
+<!-- ==================== 書く ==================== -->
+<section id="write">
+  <h2>感想・調べたことを書く</h2>
+  <p>カード（本は表紙）から記録の画面をひらくと、2種類の書く場所があります。1つの作品に、何件でも書けます。</p>
+  <table>
+    <tr><th>💭 感想</th><td>見たり読んだりして感じたこと。「第1期 5話まで」のように、どの時点の感想かも残せます。</td></tr>
+    <tr><th>🔎 調べたこと</th><td>気になって調べたこと。どこで調べたか（出典）も一緒に残せます。</td></tr>
+  </table>
+
+  <h3>文章を見た目のまま整える</h3>
+  <p>文字を選んで、上のボタンを押します。記号を覚える必要はありません。</p>
+  <figure>
+    <div class="ab">
+      <div><p>押す前</p>
+        <div class="ed"><div class="bar"><span><b>小見出し</b></span><span><b>太字</b></span><span><u>下線</u></span><span class="mk">マーカー</span><span>箇条書き</span></div>
+        <div class="tx"><div>心に残った場面</div><div>言葉は少ないのに、<span class="sel">親子の気持ち</span>が伝わってきた。</div><div>尾道の港の風景</div><div>家族の食卓</div></div></div></div>
+      <div><p>押したあと</p>
+        <div class="ed"><div class="bar"><span><b>小見出し</b></span><span><b>太字</b></span><span><u>下線</u></span><span class="mk">マーカー</span><span>箇条書き</span></div>
+        <div class="tx"><div class="hd">心に残った場面</div><div><span class="mk">言葉は少ない</span>のに、<b>親子の気持ち</b>が<u>伝わってきた。</u></div><div>・尾道の港の風景</div><div>・家族の食卓</div></div></div></div>
+    </div>
+  </figure>
+  <table>
+    <tr><th>選んだ文字に</th><td><b>太字</b>　<u>下線</u>　<span class="mk">マーカー</span></td></tr>
+    <tr><th>行ごとに</th><td><span class="hd">小見出し</span>　・箇条書き　1. 番号　<span class="qt">引用</span></td></tr>
+    <tr><th>やり直すとき</th><td><kbd>戻す</kbd> <kbd>やり直す</kbd>　書式だけ消すなら <kbd>書式を消す</kbd></td></tr>
+  </table>
+  <p>最後に <kbd>保存する</kbd> を押します。前に書いた記録にも、<kbd>編集</kbd> から書式を足せます。</p>
+
+  <h3>出典を残す</h3>
+  <p>「調べたこと」では <kbd>＋ 出典を追加</kbd> を押すと、本・論文や記事・ウェブ・映像や番組などの出典を、1件の記録にいくつでも付けられます。本なら、書名か ISBN で探すと著者や出版社が自動で入ります。</p>
+</section>
+
+<!-- ==================== つながり ==================== -->
+<section id="link">
+  <h2>作品と本を行き来する</h2>
+  <p>出典に書いた本がリストにもあれば、自動でつながります。映画をきっかけに読んだ本へ、本からもとの映画へ、ボタン1つで移れます。</p>
+  <figure class="link">
+    <div class="bx" style="border-left:4px solid #ff8f6b"><span class="t">🍿 東京物語</span><br>🔎 舞台は尾道と東京。<br><span class="small">出典：柳田国男『遠野物語』</span><br><kbd>📖 この本の記録へ</kbd></div>
+    <div class="arw"><span class="lr" aria-hidden="true">⇄</span><span class="ud" aria-hidden="true">⇅</span><br>押すと移る</div>
+    <div class="bx" style="border-left:4px solid var(--green)"><span class="t">📖 遠野物語</span><br>この本を出典にしている記録<br><kbd>🍿 東京物語</kbd></div>
+  </figure>
+  <ul>
+    <li>出典の本がまだリストに無いときは、<kbd>＋ この本も記録する</kbd> で足せます。</li>
+    <li>移ったあとは、左上の <kbd>← 戻る</kbd> でもとの記録に戻れます。</li>
+  </ul>
+</section>
+
+<!-- ==================== さがす ==================== -->
+<section id="find">
+  <h2>さがす・しぼりこむ</h2>
+  <p>一覧の上の検索欄では、題名だけでなく、<b>著者・メモ・自分が書いた記録の中身</b>からも探せます。欄の右端の <b>×</b> を押すと、入れた文字が一度に消えます。</p>
+  <p>探す範囲は、いまひらいているタブの中だけです。全部から探すときは、先に「すべて」を選んでください。</p>
+  <div class="bk">
+  <h3>本は、2つの段を組み合わせる</h3>
+  <figure>
+    <ol class="flow">
+      <li><b class="h">上の段</b>どの本から？
+        <div class="g3 c" style="gap:4px"><div class="bx">すべて<br>の本</div><div class="bx on">蔵書</div><div class="bx">検討中</div></div></li>
+      <li><b class="h">下の段</b>どんな状態？
+        <div class="g3 c" style="gap:4px"><div class="bx">未読</div><div class="bx">読了</div><div class="bx on">お気に<br>入り</div></div></li>
+      <li><b class="h">出てくる本</b>持っている本のうち、お気に入りだけが並びます。</li>
+    </ol>
+  </figure>
+  <p>さらにジャンルや、「蔵書」では置き場所でもしぼれます。並び順は「登録した順・五十音順・分野順・自分で並べた順」から選べます。</p>
+  </div>
+</section>
+
+<!-- ==================== 蔵書 ==================== -->
+<section id="shelf" class="bk">
+  <h2>蔵書を管理する</h2>
+  <p>表紙を押すと、記録の画面に「蔵書・購入」の欄が出ます。置き場所、ジャンル、どこまで読んだかを、ここで決めます。</p>
+
+  <h3>検討中から蔵書へ</h3>
+  <figure>
+    <ol class="flow">
+      <li><b class="h">🛒 検討中</b>気になった本を入れておきます。</li>
+      <li><b class="h">カートに入れる</b>右下の <kbd>🛒 カート</kbd> で、定価の合計が見られます。</li>
+      <li><b class="h">📚 蔵書</b>買ったら <kbd>蔵書</kbd> に切り替え。その日が登録日になります。</li>
+    </ol>
+    <figcaption>カートは金額の目安を見るためのものです。アプリから注文はされません。</figcaption>
+  </figure>
+
+  <h3>ジャンルは4層まで</h3>
+  <figure class="pair">
+    <ul class="tree"><li>自然科学<em>自動で登録</em>
+      <ul><li>生物学<em>自動で登録</em>
+        <ul><li><b>動物行動学</b><em>← ここを選ぶと</em></li></ul></li></ul></li></ul>
+    <p>下のジャンルを選ぶと、その上のジャンルにも自動で登録されます。「自然科学」でしぼっても、この本が出てきます。1冊に3つまで付けられます。</p>
+  </figure>
+  <p>ジャンルや置き場所を増やす・名前を変える・並べ替えるときは、まとめ窓の <kbd>⚙ 管理</kbd> から。</p>
+
+  <h3>どこまで読んだか</h3>
+  <figure class="pair">
+    <div class="bx" style="max-width:322px;font-size:14px;padding:12px 14px"><span class="t">📖 読書の記録</span>
+      <div style="height:9px;border-radius:9px;background:var(--line);margin:9px 0 5px"><div style="width:38%;height:100%;border-radius:9px;background:var(--green)"></div></div>
+      <span class="small">38%（120 / 320ページ）</span></div>
+    <p>何ページまで読んだかを入れて <kbd>記録</kbd> を押すと、進み具合が出ます。読み終えたら <kbd>読了</kbd> を押します。</p>
+  </figure>
+
+  <h3>ほかにできること</h3>
+  <table>
+    <tr><th>Kindle Unlimited</th><td><kbd>読み放題で探す</kbd> で Amazon をひらいて確かめ、読める・読めないを記録します。まとめ窓の <kbd>KU</kbd> で、読める本だけにしぼれます。</td></tr>
+    <tr><th>まとめて更新</th><td><kbd>⟳ 更新</kbd> で、表紙や定価が欠けている本を調べ直します。自分で入れた内容は書き換わりません。</td></tr>
+    <tr><th>並べ替え</th><td>「蔵書」か「検討中」で並びを「自分で並べた順」にし、表紙を長押しして動かします。</td></tr>
+    <tr><th>友だちに送る</th><td><kbd>この本を友だちに共有</kbd> で、書名とリンクを送れます。</td></tr>
+  </table>
+</section>
+
+<!-- ==================== 予定 ==================== -->
+<section id="plan">
+  <h2>予定とカレンダー</h2>
+  <h3>リストのあいだで動かす</h3>
+  <figure>
+    <ol class="flow">
+      <li><b class="h">🕓 いつか</b>日付は決まっていないもの。<div class="bx c">📅 予定へ</div></li>
+      <li><b class="h">📅 予定</b>公開日・放送日・発売日があるもの。「あと5日」と出ます。<div class="bx c">✅ 見た・読んだ</div></li>
+      <li><b class="h">✅ 見た・読んだ</b>押した日の日付が入ります。<div class="bx c">🕓 また見たい</div></li>
+    </ol>
+    <figcaption>カードの下のボタンで、いつでも動かせます。「いつか」からそのまま「見た」にもできます。</figcaption>
+  </figure>
+
+  <h3>カレンダーに入れて、知らせてもらう</h3>
+  <ol class="steps">
+    <li><kbd>🔔 お知らせ</kbd> のタイルで、いつ知らせるか（当日・前日・3日前・1週間前）と時刻を決めます。</li>
+    <li>送り先を選びます。<b>Google カレンダー</b>か、<b>ほかのカレンダー</b>（FirstSeed など）です。</li>
+    <li>予定のカードの <kbd>カレンダーへ</kbd> を押します。</li>
+  </ol>
+  <p>Google カレンダーは、内容の入った登録画面がひらくので、そこで保存します。Google とつないでおくと、押すだけで入るようになります。</p>
+  <div class="tip"><p><b>予約した本</b>　<kbd>✏️ 手入力</kbd> で発売日を入れて「予約・注文している」にチェックすると、保存したあとに <kbd>カレンダーに入れる</kbd> が出ます。</p></div>
+</section>
+
+<!-- ==================== 配信 ==================== -->
+<section id="watch">
+  <h2>配信・図書館で探す</h2>
+  <p>先に <kbd>▶ 配信サービス</kbd> のタイルで、使っているサービスだけを選んでおきます。Prime Video・Netflix・Hulu・Disney+・U-NEXT・TVer・NHK+ から選べます。選んだサービスのボタンが、作品のカードに出ます。</p>
+  <table>
+    <tr><th>▶ の付いたボタン</th><td>その作品の視聴ページを直接ひらきます。</td></tr>
+    <tr><th>🔍 の付いたボタン</th><td>そのサービスの中で、作品名を検索します。</td></tr>
+    <tr><th>図書館で探す</th><td>本を1列・2列・3列で表示したときの、カードに出ます。近くの図書館にあるかを、カーリルで調べられます。</td></tr>
+  </table>
+</section>
+
+<!-- ==================== 同期 ==================== -->
+<section id="sync">
+  <h2>同期とバックアップ</h2>
+  <p>書いたものは、いま使っているブラウザの中に保存されます。そのままでは、ほかの端末や、同じ端末の別のブラウザには出てきません。</p>
+
+  <h3>スマホとパソコンで同じものを使う</h3>
+  <figure class="link">
+    <div class="bx c"><span class="t">📱 スマホ</span><br>☁️ 端末間の同期<br><kbd>Google でログイン</kbd></div>
+    <div class="arw"><span class="lr" aria-hidden="true">⇄</span><span class="ud" aria-hidden="true">⇅</span><br>あなたの<br>Google ドライブ</div>
+    <div class="bx c"><span class="t">💻 パソコン</span><br>☁️ 端末間の同期<br><kbd>Google でログイン</kbd></div>
+  </figure>
+  <p>両方の端末で、<b>同じ Google アカウント</b>でログインします。データは、あなたの Google ドライブの中の、このアプリ専用の場所に置かれます。開発者は見られません。別々の端末で書いた記録は、両方とも残ります。</p>
+
+  <h3>バックアップをとる</h3>
+  <p><kbd>⚙️ 設定・データ</kbd> の <kbd>📤 書き出し</kbd> で、全部の記録がファイル1つに保存されます。戻すときは <kbd>📥 読み込み</kbd> でそのファイルを選びます。今あるものは消えず、足し合わされます。</p>
+  <div class="tip"><p>ブラウザの閲覧データ（Cookie など）を消すと、記録も一緒に消えることがあります。同期を使わないなら、ときどき書き出しておいてください。</p></div>
+  <p>前のアプリ「視読録リスト」「マイ本棚」で書き出したファイルも、同じ <kbd>📥 読み込み</kbd> で引き継げます。</p>
+</section>
+
+<!-- ==================== ホーム画面 ==================== -->
+<section id="home">
+  <h2>ホーム画面に置く</h2>
+  <p>ふつうのアプリのように、アイコンからひらけるようになります。先に<a href="../">アプリ</a>をひらいてから操作してください（このページのままだと、使い方のページが置かれます）。</p>
+  <table>
+    <tr><th>iPhone・iPad</th><td>Safari の共有ボタン（□に↑）→「ホーム画面に追加」</td></tr>
+    <tr><th>Android</th><td>Chrome の右上の ︙ →「ホーム画面に追加」</td></tr>
+    <tr><th>パソコン</th><td>Chrome・Edge のアドレス欄の右に出る、インストールのボタン</td></tr>
+  </table>
+  <p>一度ひらいておけば、通信がないところでも記録を見たり書いたりできます。検索やバーコードの本の情報など、外から取ってくるものには通信が要ります。</p>
+</section>
+
+<!-- ==================== 困ったとき ==================== -->
+<section id="help">
+  <h2>困ったときは</h2>
+  <details><summary>足したはずの本や作品が見あたらない</summary><p>ほかのタブやしぼりこみの中にいるのかもしれません。映像作品なら「すべて」のタブ、書籍なら上の段を「すべての本」、下の段を「すべて」にし、ジャンルと検索欄も空にしてみてください。</p></details>
+  <details><summary>作品が検索で出てこない</summary><p>題名の一部だけにするか、公開年を足してみてください。それでも無ければ、結果の下の <kbd>この題名で手入力する</kbd> が使えます。映画データベース TMDB の無料のキーを <kbd>⚙️ 設定・データ</kbd> に入れると、探せる範囲が広がります。</p></details>
+  <details><summary>本が検索で出てこない</summary><p>書名の一部だけにするか、ISBN（978 から始まる13桁）で試してください。発売前の新刊は、書名では出ないことがあります。検索先が混みあっていることもあるので、少し待ってからもう一度どうぞ。</p></details>
+  <details><summary>バーコードを読み取れない</summary><p>ブラウザに、カメラの使用を許可してください。明るいところで、978 で始まるほうのバーコードを枠いっぱいに写します。だめなときは、読み取り画面の「カメラが使えないとき（ISBN を手で入れる）」から番号を入れられます。</p></details>
+  <details><summary>記録が全部消えてしまった</summary><p>まず、別の端末や別のブラウザでひらいていないかを確かめてください。ブラウザの閲覧データを消していた場合は、バックアップのファイルを <kbd>📥 読み込み</kbd> で戻すか、同期していたなら、もう一度 Google でログインすると戻ります。</p></details>
+  <details><summary>同期で、もう一度ログインするように言われる</summary><p>ログインの期限は約1時間です。<kbd>今すぐ同期</kbd> を押すと取り直せます。LINE や Instagram の中の画面ではログインできないので、Safari や Chrome でひらいてください。</p></details>
+  <details><summary>同じ本が2冊になった</summary><p>文庫と単行本のように ISBN が違う版は、別の本として残ります。要らないほうを <kbd>削除</kbd> してください。</p></details>
+</section>
+
+<footer>
+  <p><a href="../">視読録をひらく</a>　／　<a href="../%E8%A6%96%E8%AA%AD%E9%8C%B2_%E4%BD%BF%E3%81%84%E6%96%B9%E3%82%AC%E3%82%A4%E3%83%89.pdf">印刷用の使い方ガイド（PDF・約240KB）</a>　／　<a href="../privacy.html">プライバシーポリシー</a></p>
+</footer>
+
+</main>
+</div>
+</div>
+<a class="back" href="#toc">もくじ</a>
+</body>
+</html>

@@ -10,7 +10,7 @@
  * 消すのは自分の名前（shidokuroku-）で始まる古い保存分だけにする。
  */
 const PREFIX = 'shidokuroku-';
-const VERSION = 'v18';
+const VERSION = 'v19';
 const CACHE = PREFIX + VERSION;
 
 // 最初にまとめて保存しておくもの
@@ -18,6 +18,7 @@ const ASSETS = [
   './',
   'index.html',
   'privacy.html',
+  'guide/',
   'site.webmanifest',
   'icon.svg',
   'apple-touch-icon.png',
